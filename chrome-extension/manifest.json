@@ -1,0 +1,23 @@
+{
+    "manifest_version": 3,
+    "name": "HealthBridge MedCoder — ICD-11 & NAMASTE",
+    "short_name": "MedCoder Pro",
+    "version": "2.0.0",
+    "description": "Live ICD-11 & NAMASTE (AYUSH TM2) code lookup with bidirectional cross-referencing, powered by the HealthBridge API.",
+    "icons": {
+        "16": "icons/icon16.png",
+        "48": "icons/icon48.png",
+        "128": "icons/icon128.png"
+    },
+    "action": {
+        "default_popup": "popup.html",
+        "default_title": "HealthBridge MedCoder Pro"
+    },
+    "permissions": [
+        "storage",
+        "clipboardWrite"
+    ],
+    "host_permissions": [
+        "http://localhost:3001/*"
+    ]
+}

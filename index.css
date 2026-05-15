@@ -1,0 +1,98 @@
+/* ─── Theme System: Global CSS Variables ─────────────────────────────────────── */
+/* These variables are set dynamically by ThemeContext.tsx via JS.
+   Fallback values mirror the default 'emerald' theme.                          */
+
+:root {
+  --color-primary: #10B981;
+  --color-primary-hover: #059669;
+  --color-primary-light: #ECFDF5;
+  --color-primary-gradient-from: #10B981;
+  --color-primary-gradient-to: #0D9488;
+  --color-bg-main: #FFFFFF;
+  --color-bg-card: #FFFFFF;
+  --color-bg-sidebar: #FFFFFF;
+  --color-bg-input: #F9FAFB;
+  --color-bg-input-hover: #FFFFFF;
+  --color-text-primary: #111827;
+  --color-text-secondary: #6B7280;
+  --color-text-muted: #9CA3AF;
+  --color-border: #E5E7EB;
+  --color-border-light: #F3F4F6;
+  --color-sidebar-text: #4B5563;
+  --color-sidebar-active-text: #FFFFFF;
+  --color-sidebar-active-bg: #10B981;
+  --color-sidebar-hover-bg: #F3F4F6;
+  --color-shadow: rgba(16, 185, 129, 0.15);
+  --color-nav-bg: #FFFFFF;
+  --color-footer-bg: #F9FAFB;
+}
+
+/* ─── Global base resets ─────────────────────────────────────────────────────── */
+html {
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+body {
+  background-color: var(--color-bg-main) !important;
+  color: var(--color-text-primary);
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+/* ─── Sidebar nav item hover (inactive) ──────────────────────────────────────── */
+.nav-item-inactive:hover {
+  background-color: var(--color-sidebar-hover-bg) !important;
+}
+
+/* ─── Theme Picker dropdown animation ────────────────────────────────────────── */
+@keyframes themeDropdownIn {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.theme-picker-dropdown {
+  animation: themeDropdownIn 0.2s ease-out;
+}
+
+/* ─── Theme-aware option button hover ────────────────────────────────────────── */
+.theme-option-btn:hover {
+  transform: scale(1.01);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+/* ─── Smooth transitions on theme change ─────────────────────────────────────── */
+*, *::before, *::after {
+  transition-property: background-color, border-color, color, box-shadow;
+  transition-duration: 0.25s;
+  transition-timing-function: ease;
+}
+
+/* Exclude elements that need instant transitions like animations */
+.animate-spin,
+.animate-pulse,
+[class*="animate-"] {
+  transition-property: none !important;
+}
+
+/* ─── Scrollbar theming (webkit) ─────────────────────────────────────────────── */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--color-bg-main);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-border);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-text-muted);
+}

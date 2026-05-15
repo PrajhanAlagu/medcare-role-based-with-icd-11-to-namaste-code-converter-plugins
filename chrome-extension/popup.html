@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>HealthBridge MedCoder Pro</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet" />
+    <link rel="stylesheet" href="popup.css" />
+</head>
+
+<body>
+
+    <!-- ── Header ──────────────────────────────────────────────────────── -->
+    <header class="header">
+        <div class="header-left">
+            <div class="logo">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                    <path d="M12 2L2 7l10 5 10-5-10-5z" stroke="#6ee7b7" stroke-width="2" stroke-linejoin="round" />
+                    <path d="M2 17l10 5 10-5" stroke="#6ee7b7" stroke-width="2" stroke-linejoin="round" />
+                    <path d="M2 12l10 5 10-5" stroke="#34d399" stroke-width="2" stroke-linejoin="round" />
+                </svg>
+            </div>
+            <div>
+                <div class="app-name">MedCoder <span class="pro-badge">PRO</span></div>
+                <div class="app-sub">ICD-11 · NAMASTE · TM2 · AYUSH</div>
+            </div>
+        </div>
+        <div class="header-right">
+            <div id="api-status" class="status-dot status-checking" title="Checking API…"></div>
+            <div id="api-label" class="api-label">connecting…</div>
+        </div>
+    </header>
+
+    <!-- ── Tab Bar ─────────────────────────────────────────────────────── -->
+    <div class="tabs" role="tablist">
+        <button class="tab active" data-tab="search" id="tab-search" role="tab" aria-selected="true">🔍 Search</button>
+        <button class="tab" data-tab="namaste" id="tab-namaste" role="tab">🌿 NAMASTE</button>
+        <button class="tab" data-tab="xref" id="tab-xref" role="tab">🔗 Cross-Ref</button>
+        <button class="tab" data-tab="clients" id="tab-clients" role="tab">👤 Clients</button>
+    </div>
+
+    <!-- ══════════════════════════════════════════════════════════════════════ -->
+    <!-- TAB 1 — Live ICD-11 + NAMASTE Symptom Search                         -->
+    <!-- ══════════════════════════════════════════════════════════════════════ -->
+    <div id="tab-search-content" class="tab-content active">
+
+        <!-- Mode toggle -->
+        <div class="mode-toggle">
+            <button class="mode-btn active" id="mode-live" title="Query live API">⚡ Live API</button>
+            <button class="mode-btn" id="mode-offline" title="Search offline data">📴 Offline</button>
+        </div>
+
+        <div class="search-wrap">
+            <input id="symptom-input" type="text" class="search-input" placeholder="Enter symptom or ICD code…"
+                autocomplete="off" />
+            <button id="search-btn" class="search-btn">Search</button>
+        </div>
+
+        <!-- Filter pills -->
+        <div class="filter-pills" id="system-pills">
+            <button class="pill active" data-sys="all">All</button>
+            <button class="pill" data-sys="ICD-11">ICD-11</button>
+            <button class="pill" data-sys="Ayurveda">Ayurveda</button>
+            <button class="pill" data-sys="Siddha">Siddha</button>
+            <button class="pill" data-sys="Unani">Unani</button>
+            <button class="pill" data-sys="Homeopathy">Homeo</button>
+        </div>
+
+        <div id="search-results" class="results-area">
+            <div class="empty-state">
+                <div class="empty-icon">🩺</div>
+                <p>Search symptoms to get<br />ICD-11 & NAMASTE TM2 codes</p>
+                <div class="mode-hint" id="mode-hint">Mode: <strong>Live API</strong></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════════════════════════════ -->
+    <!-- TAB 2 — NAMASTE / AYUSH Code Browser (API-powered)                   -->
+    <!-- ══════════════════════════════════════════════════════════════════════ -->
+    <div id="tab-namaste-content" class="tab-content">
+
+        <div class="filter-row">
+            <select id="namaste-system" class="filter-select">
+                <option value="">All Systems</option>
+                <option value="Ayurveda">Ayurveda</option>
+                <option value="Siddha">Siddha</option>
+                <option value="Unani">Unani</option>
+                <option value="Homeopathy">Homeopathy</option>
+                <option value="Yoga &amp; Naturopathy">Yoga &amp; Naturopathy</option>
+            </select>
+            <input id="namaste-search" type="text" class="filter-input" placeholder="Filter name or code…" />
+        </div>
+
+        <!-- Category pills from API -->
+        <div class="cat-pills" id="cat-pills"></div>
+
+        <div id="namaste-stats" class="namaste-stats"></div>
+        <div id="namaste-list" class="results-area">
+            <div class="spinner"></div>
+        </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════════════════════════════ -->
+    <!-- TAB 3 — Cross-Reference (ICD ↔ NAMASTE)                              -->
+    <!-- ══════════════════════════════════════════════════════════════════════ -->
+    <div id="tab-xref-content" class="tab-content">
+
+        <div class="xref-header">
+            <div class="xref-direction" id="xref-direction">ICD-11 → NAMASTE</div>
+            <button class="xref-swap-btn" id="xref-swap" title="Swap direction">⇄ Swap</button>
+        </div>
+
+        <div class="search-wrap">
+            <input id="xref-input" type="text" class="search-input" placeholder="Enter ICD-11 code (e.g. MG26)…"
+                autocomplete="off" id="xref-input" />
+            <button id="xref-btn" class="search-btn">Look up</button>
+        </div>
+
+        <div id="xref-results" class="results-area">
+            <div class="empty-state">
+                <div class="empty-icon">🔗</div>
+                <p>Enter an ICD-11 code to find<br />mapped NAMASTE/AYUSH codes</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════════════════════════════ -->
+    <!-- TAB 4 — Clients (Doctor-authenticated)                                 -->
+    <!-- ══════════════════════════════════════════════════════════════════════ -->
+    <div id="tab-clients-content" class="tab-content">
+        <div class="auth-notice" id="auth-notice">
+            <p>🔒 Enter Doctor credentials to view clients</p>
+            <input id="doc-email" type="email" class="auth-input" placeholder="Doctor email" />
+            <input id="doc-pass" type="password" class="auth-input" placeholder="Password" />
+            <button id="login-btn" class="login-btn">Login</button>
+            <div id="auth-error" class="auth-error hidden"></div>
+        </div>
+        <div id="clients-panel" class="hidden">
+            <div class="clients-header">
+                <span id="logged-in-name" class="doctor-name"></span>
+                <button id="logout-btn" class="logout-btn">Logout</button>
+            </div>
+            <input id="client-filter" type="text" class="filter-input" placeholder="Search clients…"
+                style="margin-bottom:8px;" />
+            <div id="clients-list" class="results-area"></div>
+        </div>
+    </div>
+
+    <script src="data.js"></script>
+    <script src="popup.js"></script>
+</body>
+
+</html>
