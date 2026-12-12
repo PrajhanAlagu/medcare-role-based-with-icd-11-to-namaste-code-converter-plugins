@@ -1,0 +1,29 @@
+{
+  "manifest_version": 3,
+  "name": "HealthBridge Telehealth Assistant",
+  "version": "1.0",
+  "description": "Background synchronizer that syncs Google Meet speech transcripts with the HealthBridge consultation notes engine.",
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "http://localhost:3001/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://meet.google.com/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "css": [
+        "content.css"
+      ],
+      "run_at": "document_end"
+    }
+  ],
+  "action": {
+    "default_title": "HealthBridge Assistant"
+  }
+}

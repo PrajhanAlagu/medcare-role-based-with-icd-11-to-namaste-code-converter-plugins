@@ -2,8 +2,11 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { MedicalIssue, SeverityLevel } from '../types';
 import { searchSymptomIcd, SEVERITY_COLORS } from '../constants/symptomIcdMap';
+import VideoCallModal from '../components/VideoCallModal';
+import RelatedDomainConceptsWidget from '../components/RelatedDomainConceptsWidget';
 
-const API = 'http://localhost:3001/api';
+import { API_BASE as _API_BASE } from '../utils/apiBase';
+const API = _API_BASE + '/api';
 
 // ─── Icons ────────────────────────────────────────────────────────────────────
 const UserIcon = () => <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>;
@@ -26,6 +29,19 @@ interface ConsultRow {
     medical_system: string; message?: string; status: string;
     created_at: string; responded_at?: string;
     age?: number; gender?: string; blood_group?: string;
+    consult_time?: string; consult_duration?: string;
+    slot_id?: string; docs_to_carry?: string;
+    doctor_attended?: number;
+    doctor_feedback?: string;
+    doctor_feedback_at?: string;
+    call_notes?: string;
+    call_transcript?: string;
+}
+interface SlotRow {
+    id: string; doctor_id: string; slot_date: string;
+    start_time: string; end_time: string; duration: string;
+    is_booked: number; booked_by?: string;
+    notes?: string; created_at: string;
 }
 
 const SEVERITIES: SeverityLevel[] = ['Mild', 'Moderate', 'Severe', 'Critical'];
@@ -45,6 +61,7 @@ const PrescribeModal: React.FC<{
     const [error, setError] = useState('');
     const [newMed, setNewMed] = useState<MedItem>({ medicine_name: '', dosage: '', frequency: '', duration: '', unit_cost: 0 });
     const [addingMed, setAddingMed] = useState(false);
+    const [blockchainInfo, setBlockchainInfo] = useState<{ hash: string; index: number } | null>(null);
     const authHeaders = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
 
     useEffect(() => {
@@ -74,15 +91,64 @@ const PrescribeModal: React.FC<{
                 }),
             });
             const data = await res.json();
-            if (res.ok) { onSaved(); onClose(); }
+            if (res.ok) {
+                setBlockchainInfo({
+                    hash: data.blockchainHash || 'N/A',
+                    index: data.blockNumber || 0
+                });
+                onSaved();
+            }
             else setError(data.error ?? 'Failed to create prescription.');
         } catch { setError('Server offline.'); }
         setSaving(false);
     };
 
+    if (blockchainInfo) {
+        return (
+            <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-in fade-in duration-200">
+                <div className="bg-white rounded-2xl w-full max-w-md shadow-2xl overflow-hidden p-8 flex flex-col items-center text-center border">
+                    <div className="w-16 h-16 bg-emerald-100 rounded-full flex items-center justify-center mb-6">
+                        <svg className="w-8 h-8 text-emerald-600 animate-bounce" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
+                            <polyline points="20 6 9 17 4 12" />
+                        </svg>
+                    </div>
+                    <h3 className="text-xl font-black text-gray-900 mb-2">Prescription Secured</h3>
+                    <p className="text-xs text-gray-500 mb-6 leading-relaxed">
+                        The medical prescription has been successfully cryptographically signed, hashed, and committed to the UpCred-X Trust Ledger.
+                    </p>
+                    
+                    <div className="w-full bg-gray-50 border border-gray-200 rounded-xl p-4 text-xs font-mono text-left space-y-2 mb-6">
+                        <div>
+                            <span className="text-gray-400">Block Height:</span>
+                            <span className="text-gray-800 font-bold ml-1">#{blockchainInfo.index}</span>
+                        </div>
+                        <div>
+                            <span className="text-gray-400 font-bold">Verification Hash:</span>
+                            <p className="text-emerald-700 font-bold break-all mt-0.5">{blockchainInfo.hash}</p>
+                        </div>
+                        <div className="flex items-center gap-1">
+                            <span className="text-gray-400">Ledger Status:</span>
+                            <span className="bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded-full text-[9px]">MINED & VERIFIED</span>
+                        </div>
+                    </div>
+                    
+                    <div className="w-full flex gap-3">
+                        <button 
+                            onClick={onClose} 
+                            className="flex-grow py-3 rounded-xl bg-gray-900 hover:bg-gray-800 text-white font-bold text-sm transition-transform active:scale-95 duration-200"
+                        >
+                            Close Drawer
+                        </button>
+                    </div>
+                </div>
+            </div>
+        );
+    }
+
     return (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
             <div className="bg-white rounded-2xl w-full max-w-2xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+
                 <div className="bg-gradient-to-r from-violet-600 to-purple-700 px-6 py-4 text-white flex-shrink-0">
                     <h3 className="font-bold text-lg flex items-center gap-2"><PillIcon />Write Prescription</h3>
                     <p className="text-purple-200 text-sm">Patient: {client.name} · ID: <code className="font-mono text-purple-100 bg-white/10 px-1.5 py-0.5 rounded text-xs">{client.id}</code></p>
@@ -376,6 +442,71 @@ const ClientCard: React.FC<{ client: Client; token: string; doctorName: string; 
     );
 };
 
+const DoctorFeedbackForm: React.FC<{ consult: any; token: string; onSubmitted: () => void }> = ({ consult, token, onSubmitted }) => {
+    const [attended, setAttended] = React.useState(true);
+    const [feedback, setFeedback] = React.useState('');
+    const [loading, setLoading] = React.useState(false);
+    const [error, setError] = React.useState('');
+
+    const handleSubmit = async () => {
+        setLoading(true);
+        setError('');
+        try {
+            const res = await fetch(`${API}/consultations/${consult.id}/feedback/doctor`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Authorization: `Bearer ${token}`
+                },
+                body: JSON.stringify({ attended, feedback: feedback.trim() })
+            });
+            const data = await res.ok ? await res.json() : null;
+            if (res.ok) {
+                onSubmitted();
+            } else {
+                setError(data?.error || 'Failed to submit feedback.');
+            }
+        } catch {
+            setError('Network error.');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    return (
+        <div className="bg-violet-50/50 border border-violet-200 rounded-xl p-4 space-y-3 mt-3">
+            <p className="text-xs font-bold text-violet-850">📋 Consultation Feedback Form</p>
+            <p className="text-[11px] text-gray-500">This consultation session has ended. Please provide your feedback below.</p>
+            
+            <label className="flex items-center gap-2 text-xs font-bold text-gray-700 cursor-pointer">
+                <input type="checkbox" checked={attended} onChange={e => setAttended(e.target.checked)} className="rounded text-violet-500 focus:ring-violet-400" />
+                Did the patient and you attend this consultation session?
+            </label>
+
+            <div className="space-y-1">
+                <label className="block text-[10px] font-bold text-gray-500 uppercase">Feedback Notes</label>
+                <textarea
+                    value={feedback}
+                    onChange={e => setFeedback(e.target.value)}
+                    placeholder="Enter feedback notes, clinical observations, or follow-up recommendation..."
+                    rows={2}
+                    className="w-full px-3 py-2 border border-gray-200 rounded-lg text-xs outline-none bg-white focus:ring-2 focus:ring-violet-400 resize-none"
+                />
+            </div>
+
+            {error && <p className="text-[11px] font-bold text-red-600">❌ {error}</p>}
+
+            <button
+                onClick={handleSubmit}
+                disabled={loading}
+                className="px-4 py-2 bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-700 hover:to-purple-700 text-white text-xs font-bold rounded-lg transition-colors disabled:opacity-60"
+            >
+                {loading ? 'Submitting...' : 'Submit Feedback'}
+            </button>
+        </div>
+    );
+};
+
 // ─── Doctor Dashboard Main ────────────────────────────────────────────────────
 const DoctorDashboardPage: React.FC = () => {
     const { authUser, token } = useAuth();
@@ -390,6 +521,40 @@ const DoctorDashboardPage: React.FC = () => {
     const [consultLoading, setConsultLoading] = useState(false);
     const [respondingId, setRespondingId] = useState<string | null>(null);
     const [consultError, setConsultError] = useState('');
+
+    // Accept scheduling panel state
+    const [acceptingId, setAcceptingId] = useState<string | null>(null);
+    const [consultTime, setConsultTime] = useState('');
+    const [consultDuration, setConsultDuration] = useState('30 minutes');
+    const [selectedSlotId, setSelectedSlotId] = useState<string | null>(null);
+    const [docsToCarry, setDocsToCarry] = useState('');
+    const [useManualTime, setUseManualTime] = useState(false);
+
+    // Doctor Slots Schedule state
+    const [slots, setSlots] = useState<SlotRow[]>([]);
+    const [slotsLoading, setSlotsLoading] = useState(false);
+    const [slotDate, setSlotDate] = useState('');
+    const [slotStart, setSlotStart] = useState('');
+    const [slotEnd, setSlotEnd] = useState('');
+    const [slotDuration, setSlotDuration] = useState('30 minutes');
+    const [slotNotes, setSlotNotes] = useState('');
+    const [addingSlot, setAddingSlot] = useState(false);
+    const [slotError, setSlotError] = useState('');
+    const [slotSuccess, setSlotSuccess] = useState('');
+    const [deletingSlotId, setDeletingSlotId] = useState<string | null>(null);
+    const [showSlotForm, setShowSlotForm] = useState(false);
+
+    // Slots loading state inside accept box
+    const [acceptSlots, setAcceptSlots] = useState<SlotRow[]>([]);
+    const [acceptSlotsLoading, setAcceptSlotsLoading] = useState(false);
+
+    // Resending email notifications state
+    const [sendingEmailId, setSendingEmailId] = useState<string | null>(null);
+    const [emailSuccessId, setEmailSuccessId] = useState<string | null>(null);
+    const [activeVideoCallId, setActiveVideoCallId] = useState<string | null>(null);
+    const [activeVideoCallClientName, setActiveVideoCallClientName] = useState<string>('');
+    const [expandedNotesId, setExpandedNotesId] = useState<string | null>(null);
+    const [sandboxMode, setSandboxMode] = useState<boolean>(false);
 
     const loadClients = useCallback(async () => {
         if (!token) return;
@@ -407,6 +572,95 @@ const DoctorDashboardPage: React.FC = () => {
         setPresLoading(false);
     }, [token]);
 
+    const handleDownloadPrescriptionPDF = async (presId: string) => {
+        try {
+            const res = await fetch(`${API}/prescriptions/${presId}/pdf`, {
+                headers: { Authorization: `Bearer ${token}` }
+            });
+            if (!res.ok) throw new Error('Failed to generate prescription PDF');
+            const blob = await res.blob();
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Prescription_${presId}.pdf`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+        } catch (error) {
+            console.error(error);
+            alert('Error downloading prescription PDF');
+        }
+    };
+
+    const handleDownloadConsultationPDF = async (consultId: string) => {
+        try {
+            const res = await fetch(`${API}/consultations/${consultId}/pdf`, {
+                headers: { Authorization: `Bearer ${token}` }
+            });
+            if (!res.ok) throw new Error('Failed to generate consultation PDF');
+            const blob = await res.blob();
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Consultation_Alarm_${consultId}.pdf`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+        } catch (error) {
+            console.error(error);
+            alert('Error downloading consultation alarm ticket PDF');
+        }
+    };
+
+    const handleStartVideoCall = async (c: any) => {
+        let meetUrl = c.google_meet_url;
+        if (!meetUrl) {
+            const meetUrlInput = window.prompt("Enter your Google Meet URL to start the call (e.g., https://meet.google.com/abc-defg-hij):");
+            if (!meetUrlInput) return;
+            
+            if (!meetUrlInput.includes('meet.google.com')) {
+                alert('Please enter a valid Google Meet link.');
+                return;
+            }
+            meetUrl = meetUrlInput.trim();
+
+            try {
+                const res = await fetch(`${API}/consultations/${c.id}/meet-url`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({ meetUrl })
+                });
+                if (!res.ok) {
+                    const data = await res.json();
+                    throw new Error(data.error || 'Failed to save Google Meet link.');
+                }
+            } catch (err: any) {
+                alert(err.message);
+                return;
+            }
+        }
+
+        try {
+            await fetch(`${API}/consultations/${c.id}/call/join`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}`
+                },
+                body: JSON.stringify({ userType: 'doctor' })
+            });
+        } catch (err) {
+            console.error('Failed to trigger join session signal:', err);
+        }
+
+        const targetUrl = `${meetUrl}${meetUrl.includes('?') ? '&' : '?'}consultationId=${c.id}&token=${token}`;
+        window.open(targetUrl, '_blank');
+        loadConsultations();
+    };
+
     const loadConsultations = useCallback(async () => {
         if (!token) return;
         setConsultLoading(true); setConsultError('');
@@ -420,18 +674,136 @@ const DoctorDashboardPage: React.FC = () => {
         setConsultLoading(false);
     }, [token]);
 
-    const respondConsult = async (id: string, status: 'accepted' | 'rejected') => {
+    const loadSlots = useCallback(async () => {
+        if (!token) return;
+        setSlotsLoading(true);
+        try {
+            const res = await fetch(`${API}/slots/doctor`, { headers: { Authorization: `Bearer ${token}` } });
+            if (res.ok) setSlots(await res.json());
+        } catch { }
+        setSlotsLoading(false);
+    }, [token]);
+
+    const loadAcceptSlots = async (doctorId: string) => {
+        setAcceptSlotsLoading(true);
+        try {
+            const res = await fetch(`${API}/slots/available/${doctorId}`, { headers: { Authorization: `Bearer ${token}` } });
+            if (res.ok) {
+                const data = await res.json();
+                setAcceptSlots(data);
+                if (data.length === 0) setUseManualTime(true);
+            }
+        } catch { }
+        setAcceptSlotsLoading(false);
+    };
+
+    const handleCreateSlot = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!token || !slotDate || !slotStart || !slotEnd) return;
+        setAddingSlot(true); setSlotError(''); setSlotSuccess('');
+        try {
+            const res = await fetch(`${API}/slots`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+                body: JSON.stringify({ slot_date: slotDate, start_time: slotStart, end_time: slotEnd, duration: slotDuration, notes: slotNotes }),
+            });
+            const data = await res.json();
+            if (res.ok) {
+                setSlotSuccess('Time slot successfully added to your schedule.');
+                setSlotDate(''); setSlotStart(''); setSlotEnd(''); setSlotNotes('');
+                loadSlots();
+                setShowSlotForm(false);
+            } else {
+                setSlotError(data.error || 'Failed to create slot.');
+            }
+        } catch {
+            setSlotError('Server offline.');
+        }
+        setAddingSlot(false);
+    };
+
+    const handleDeleteSlot = async (id: string) => {
+        if (!token) return;
+        setDeletingSlotId(id);
+        try {
+            const res = await fetch(`${API}/slots/${id}`, {
+                method: 'DELETE',
+                headers: { Authorization: `Bearer ${token}` },
+            });
+            if (res.ok) {
+                setSlots(prev => prev.filter(s => s.id !== id));
+            } else {
+                const data = await res.json();
+                alert(data.error || 'Failed to delete slot.');
+            }
+        } catch {
+            alert('Server error.');
+        }
+        setDeletingSlotId(null);
+    };
+
+    const respondConsult = async (
+        id: string,
+        status: 'accepted' | 'rejected',
+        time?: string,
+        duration?: string,
+        slotId?: string,
+        carryNotes?: string
+    ) => {
         if (!token) return;
         setRespondingId(id);
         try {
             const res = await fetch(`${API}/consultations/${id}/status`, {
                 method: 'PATCH',
                 headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-                body: JSON.stringify({ status }),
+                body: JSON.stringify({ status, consult_time: time, consult_duration: duration, slot_id: slotId, docs_to_carry: carryNotes }),
             });
-            if (res.ok) setConsultations(prev => prev.map(c => c.id === id ? { ...c, status } : c));
-        } catch { }
+            const data = await res.json();
+            if (res.ok) {
+                setConsultations(prev => prev.map(c => c.id === id ? { ...c, status, consult_time: time, consult_duration: duration, docs_to_carry: carryNotes } : c));
+                setAcceptingId(null);
+                setConsultTime('');
+                setSelectedSlotId(null);
+                setDocsToCarry('');
+                setUseManualTime(false);
+                // ✨ Automatically email the patient when accepted
+                if (status === 'accepted') {
+                    sendConsultationEmail(id);
+                }
+            } else {
+                alert(data.error || 'Failed to submit status.');
+            }
+        } catch {
+            alert('Network connection error.');
+        }
         setRespondingId(null);
+    };
+
+    const sendConsultationEmail = async (id: string) => {
+        setSendingEmailId(id);
+        setEmailSuccessId(null);
+        try {
+            const res = await fetch(`${API}/consultations/${id}/send-email`, {
+                method: 'POST',
+                headers: { Authorization: `Bearer ${token}` },
+            });
+            if (res.ok) {
+                setEmailSuccessId(id);
+                setTimeout(() => setEmailSuccessId(null), 4000);
+            }
+        } catch { }
+        setSendingEmailId(null);
+    };
+
+    const openAccept = (cId: string) => {
+        setAcceptingId(cId);
+        loadAcceptSlots(authUser?.id ?? '');
+    };
+
+    const handleRefresh = () => {
+        setRefreshKey(k => k + 1);
+        loadPrescriptions();
+        loadConsultations();
     };
 
     useEffect(() => { loadClients(); }, [loadClients, refreshKey]);
@@ -440,27 +812,46 @@ const DoctorDashboardPage: React.FC = () => {
 
     const filtered = clients.filter(c => c.name.toLowerCase().includes(search.toLowerCase()) || c.email.toLowerCase().includes(search.toLowerCase()));
     const totalIssues = clients.reduce((s, c) => s + c.issue_count, 0);
+    const upcomingConsultCount = consultations.filter(c => {
+        if (c.status !== 'accepted' || !c.consult_time) return false;
+        const startMs = new Date(c.consult_time).getTime();
+        const durStr = (c.consult_duration || '30 minutes').toLowerCase();
+        let durMs = 30 * 60 * 1000;
+        const hourMatch = durStr.match(/(\d+)\s*hour/);
+        const minMatch = durStr.match(/(\d+)\s*min/);
+        if (hourMatch) durMs = parseInt(hourMatch[1]) * 60 * 60 * 1000;
+        else if (minMatch) durMs = parseInt(minMatch[1]) * 60 * 1000;
+        return Date.now() <= (startMs + durMs);
+    }).length;
 
     return (
-        <div className="max-w-4xl mx-auto px-4 py-8 space-y-6">
+        <div className="max-w-5xl mx-auto px-3 sm:px-4 py-4 sm:py-6 space-y-4 sm:space-y-6">
             {/* Header */}
-            <div className="relative overflow-hidden bg-gradient-to-br from-violet-600 to-purple-800 rounded-2xl p-8 text-white shadow-lg">
-                <div className="absolute top-0 right-0 w-48 h-48 bg-white/10 rounded-full -translate-y-1/4 translate-x-1/4" />
-                <div className="relative">
-                    <div className="flex items-center gap-3 mb-2">
-                        <div className="bg-white/20 p-2.5 rounded-xl"><HeartIcon /></div>
+            <div className="relative overflow-hidden bg-gradient-to-br from-violet-600 to-purple-800 rounded-2xl p-5 sm:p-8 text-white shadow-lg">
+                <div className="absolute top-0 right-0 w-48 h-48 bg-white/10 rounded-full -translate-y-1/4 translate-x-1/4 animate-pulse" style={{ animationDuration: '4s' }} />
+                <div className="relative flex justify-between items-start gap-4 flex-wrap">
+                    <div className="flex items-center gap-3">
+                        <div className="bg-white/20 p-2.5 rounded-xl flex-shrink-0"><HeartIcon /></div>
                         <div>
-                            <h1 className="text-2xl font-extrabold">Doctor Dashboard</h1>
-                            <p className="text-purple-200 text-sm">Dr. {authUser?.name} · {authUser?.specialization ?? 'General Physician'} · {authUser?.hospital ?? 'City Health Hub'}</p>
+                            <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight">Doctor Dashboard</h1>
+                            <p className="text-purple-200 text-xs sm:text-sm mt-0.5">{authUser?.name && authUser.name.toLowerCase().startsWith('dr.') ? authUser.name : `Dr. ${authUser?.name}`} · {authUser?.specialization ?? 'General Physician'} · {authUser?.hospital ?? 'City Health Hub'}</p>
                         </div>
                     </div>
-                    <div className="mt-5 grid grid-cols-3 gap-4 max-w-xs">
-                        <div className="text-center"><p className="text-2xl font-bold">{clients.length}</p><p className="text-xs text-purple-200">Patients</p></div>
-                        <div className="text-center border-x border-white/20"><p className="text-2xl font-bold">{totalIssues}</p><p className="text-xs text-purple-200">Issues</p></div>
-                        <div className="text-center"><p className="text-2xl font-bold">{myPres.length || '—'}</p><p className="text-xs text-purple-200">Prescriptions</p></div>
-                    </div>
+                    <button onClick={handleRefresh}
+                        className="px-4 py-2 bg-white/20 hover:bg-white/30 rounded-xl text-sm font-semibold transition-colors backdrop-blur-sm relative z-10 flex items-center gap-1.5 border border-white/10">
+                        🔄 Refresh
+                    </button>
+                </div>
+                <div className="relative mt-5 grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 max-w-md sm:max-w-lg">
+                    <div className="text-center"><p className="text-xl sm:text-2xl font-bold">{clients.length}</p><p className="text-[10px] sm:text-xs text-purple-200">Patients</p></div>
+                    <div className="text-center border-l border-white/20"><p className="text-xl sm:text-2xl font-bold">{totalIssues}</p><p className="text-[10px] sm:text-xs text-purple-200">Issues</p></div>
+                    <div className="text-center sm:border-l border-white/20"><p className="text-xl sm:text-2xl font-bold">{myPres.length || '0'}</p><p className="text-[10px] sm:text-xs text-purple-200">Prescriptions</p></div>
+                    <div className="text-center border-l border-white/20"><p className="text-xl sm:text-2xl font-bold">{upcomingConsultCount}</p><p className="text-[10px] sm:text-xs text-purple-200">Upcoming Consults</p></div>
                 </div>
             </div>
+
+            {/* Personalized Medical Domain Concepts Widget */}
+            <RelatedDomainConceptsWidget className="mb-6" />
 
             {/* Tabs */}
             <div className="flex border-b border-gray-200 gap-1 overflow-x-auto">
@@ -469,7 +860,7 @@ const DoctorDashboardPage: React.FC = () => {
                         className={`px-5 py-2.5 text-sm font-semibold border-b-2 transition-colors whitespace-nowrap capitalize ${activeTab === tab ? 'border-violet-600 text-violet-700' : 'border-transparent text-gray-500 hover:text-gray-700'}`}>
                         {tab === 'patients' ? `🧑‍⚕️ Patients (${clients.length})`
                             : tab === 'prescriptions' ? `💊 My Prescriptions (${myPres.length})`
-                                : `📬 Consultation Requests (${consultations.filter(c => c.status === 'pending').length})`}
+                                : `📬 Consultations (${consultations.filter(c => c.status === 'pending').length} pending)`}
                     </button>
                 ))}
             </div>
@@ -538,6 +929,12 @@ const DoctorDashboardPage: React.FC = () => {
                                             ))}
                                         </div>
                                     )}
+                                    <div className="mt-4 pt-3 border-t border-gray-100 flex justify-end">
+                                        <button onClick={() => handleDownloadPrescriptionPDF(p.id)}
+                                            className="flex items-center gap-1.5 px-3 py-1.5 border border-gray-200 hover:bg-gray-50 text-gray-600 font-bold rounded-lg transition-colors shadow-sm text-xs">
+                                            📄 Download PDF
+                                        </button>
+                                    </div>
                                 </div>
                             ))}
                         </div>
@@ -546,7 +943,19 @@ const DoctorDashboardPage: React.FC = () => {
 
             {/* Consultation Requests Tab */}
             {activeTab === 'consultations' && (
-                consultLoading ? (
+                <div className="space-y-4">
+                    <div className="flex justify-between items-center bg-white border border-gray-100 rounded-2xl p-5 shadow-sm">
+                        <div>
+                            <h2 className="text-lg font-bold text-gray-900">🩺 Patient Consultation Telehealth Sessions</h2>
+                            <p className="text-xs text-gray-500 mt-0.5">Manage virtual consultations, scheduled timings, and video sessions.</p>
+                        </div>
+                        <label className="flex items-center gap-2 bg-indigo-50 border border-indigo-200 text-indigo-700 px-4 py-2 rounded-xl text-xs font-bold cursor-pointer transition-all hover:bg-indigo-100 select-none shadow-sm">
+                            <input type="checkbox" checked={sandboxMode} onChange={e => setSandboxMode(e.target.checked)} className="rounded text-indigo-600 focus:ring-indigo-400 cursor-pointer" />
+                            ⚙️ Sandbox: Bypass call time restrictions
+                        </label>
+                    </div>
+
+                    {consultLoading ? (
                     <div className="flex items-center justify-center py-16 text-gray-400">
                         <svg className="animate-spin w-5 h-5 mr-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" /><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" /></svg>
                         Loading requests…
@@ -621,21 +1030,229 @@ const DoctorDashboardPage: React.FC = () => {
                                         </div>
                                     )}
 
-                                    {c.status === 'pending' && (
+                                    {c.status === 'accepted' && (c.consult_time || c.consult_duration) && (() => {
+                                        const startMs = new Date(c.consult_time).getTime();
+                                        const durStr = (c.consult_duration || '30 minutes').toLowerCase();
+                                        let durMs = 30 * 60 * 1000;
+                                        const hourMatch = durStr.match(/(\d+)\s*hour/);
+                                        const minMatch = durStr.match(/(\d+)\s*min/);
+                                        if (hourMatch) durMs = parseInt(hourMatch[1]) * 60 * 60 * 1000;
+                                        else if (minMatch) durMs = parseInt(minMatch[1]) * 60 * 1000;
+                                        
+                                        const endTimeMs = startMs + durMs;
+                                        const isEnded = Date.now() > endTimeMs;
+
+                                        return (
+                                            <div className="space-y-3 w-full">
+                                                <div className="bg-emerald-50 border border-emerald-100 rounded-xl px-4 py-3 text-xs text-emerald-800 space-y-1">
+                                                    <p className="font-bold">🗓️ Scheduled Consultation Session</p>
+                                                    <p><strong>Time:</strong> {c.consult_time}</p>
+                                                    <p><strong>Duration:</strong> {c.consult_duration || 'N/A'}</p>
+                                                    {c.docs_to_carry && <p className="mt-1 font-medium bg-emerald-100/50 p-2 rounded border border-emerald-200"><strong>📋 Documents to Carry:</strong> {c.docs_to_carry}</p>}
+                                                    <p className="text-[10px] text-emerald-600 font-semibold pt-1">✉️ Appointment confirmation email was automatically sent to {c.client_name}.</p>
+                                                    
+                                                    <div className="mt-2 pt-2 border-t border-emerald-100 flex flex-col gap-2">
+                                                        {/* Video consultation streaming option */}
+                                                        {(sandboxMode || (() => {
+                                                            const startMs = new Date(c.consult_time).getTime();
+                                                            const durStr = (c.consult_duration || '30 minutes').toLowerCase();
+                                                            let durMs = 30 * 60 * 1000;
+                                                            const hourMatch = durStr.match(/(\d+)\s*hour/);
+                                                            const minMatch = durStr.match(/(\d+)\s*min/);
+                                                            if (hourMatch) durMs = parseInt(hourMatch[1]) * 60 * 60 * 1000;
+                                                            else if (minMatch) durMs = parseInt(minMatch[1]) * 60 * 1000;
+                                                            const endTimeMs = startMs + durMs;
+                                                            const now = Date.now();
+                                                            return now >= startMs && now <= endTimeMs;
+                                                        })()) ? (
+                                                            <button onClick={() => handleStartVideoCall(c)}
+                                                            className="w-full py-2.5 px-4 bg-gradient-to-r from-rose-500 to-red-600 hover:from-rose-600 hover:to-red-700 text-white font-extrabold rounded-xl shadow-md transition-all text-xs tracking-wider uppercase flex items-center justify-center gap-1.5 animate-pulse">
+                                                                🔴 Start / Join Video Consultation
+                                                            </button>
+                                                        ) : (
+                                                            <div className="text-[10px] text-emerald-700 bg-emerald-100/50 border border-emerald-250 rounded-lg p-2.5 text-center font-medium">
+                                                                🔒 Video call link activates automatically at scheduled consultation time.
+                                                            </div>
+                                                        )}
+
+                                                        <div className="flex justify-end">
+                                                            <button onClick={() => handleDownloadConsultationPDF(c.id)}
+                                                                className="flex items-center gap-1.5 px-3 py-1.5 bg-white border border-emerald-250 hover:bg-emerald-50 text-emerald-800 font-bold rounded-lg transition-colors shadow-sm text-xs">
+                                                                📅 Download Alarm Ticket (PDF)
+                                                            </button>
+                                                        </div>
+                                                    </div>
+
+                                                    {/* Clinical Summary Notes if available */}
+                                                    {c.call_notes && (
+                                                        <div className="mt-2 space-y-1.5">
+                                                            <button onClick={() => setExpandedNotesId(expandedNotesId === c.id ? null : c.id)}
+                                                                className="w-full flex items-center justify-center gap-1.5 py-2 px-4 bg-indigo-50 border border-indigo-250 hover:bg-indigo-100 text-indigo-700 font-bold rounded-xl transition-colors text-xs shadow-sm">
+                                                                📋 {expandedNotesId === c.id ? 'Hide Clinical Meeting Notes' : '📋 View Clinical Meeting Notes (AI Summary)'}
+                                                            </button>
+                                                            {expandedNotesId === c.id && (
+                                                                <div className="bg-slate-50 border border-indigo-150 p-4 rounded-xl font-mono text-[10px] text-gray-700 whitespace-pre-wrap leading-relaxed max-h-60 overflow-y-auto border-t-4 border-t-indigo-500">
+                                                                    {c.call_notes}
+                                                                </div>
+                                                            )}
+                                                        </div>
+                                                    )}
+                                                    </div>
+
+                                                {isEnded && (
+                                                    <div className="mt-3 pt-3 border-t border-gray-100">
+                                                        {c.doctor_feedback_at ? (
+                                                            <div className="bg-violet-50 border border-violet-100 rounded-xl p-3.5 space-y-2 text-xs text-violet-900">
+                                                                <p className="font-bold flex items-center gap-1">📋 Your Session Feedback</p>
+                                                                <p><strong>Attended:</strong> {c.doctor_attended ? '✅ Yes' : '❌ No'}</p>
+                                                                {c.doctor_feedback && <p><strong>Notes:</strong> "{c.doctor_feedback}"</p>}
+                                                                <p className="text-[10px] text-violet-500">Submitted at: {new Date(c.doctor_feedback_at).toLocaleString('en-IN')}</p>
+                                                            </div>
+                                                        ) : (
+                                                            <DoctorFeedbackForm consult={c} token={token || ''} onSubmitted={loadConsultations} />
+                                                        )}
+                                                    </div>
+                                                )}
+                                            </div>
+                                        );
+                                    })()}
+
+                                    {c.status === 'pending' && acceptingId === c.id ? (
+                                        <div className="bg-gradient-to-br from-violet-50 to-purple-50/40 border border-violet-200 rounded-2xl p-4 space-y-3">
+                                            <p className="text-xs font-bold text-violet-800 uppercase tracking-wide">📅 Schedule Consultation</p>
+
+                                            {acceptSlotsLoading ? (
+                                                <div className="flex items-center gap-2 text-xs text-gray-400 py-2">
+                                                    <SpinnerIcon /><span>Loading your schedule…</span>
+                                                </div>
+                                            ) : acceptSlots.length > 0 ? (
+                                                <div className="space-y-2">
+                                                    <p className="text-[10px] font-bold text-gray-500 uppercase tracking-wide">Pick from My Schedule ({acceptSlots.length} free slot{acceptSlots.length !== 1 ? 's' : ''})</p>
+                                                    <div className="space-y-1.5 max-h-48 overflow-y-auto pr-0.5">
+                                                        {acceptSlots.map(slot => {
+                                                            const isSelected = selectedSlotId === slot.id;
+                                                            return (
+                                                                <button key={slot.id}
+                                                                    onClick={() => {
+                                                                        setSelectedSlotId(slot.id);
+                                                                        setConsultTime(`${slot.slot_date}T${slot.start_time}`);
+                                                                        setConsultDuration(slot.duration);
+                                                                        setUseManualTime(false);
+                                                                    }}
+                                                                    className={`w-full text-left px-3 py-2.5 rounded-xl border-2 transition-all flex items-center gap-3 ${isSelected
+                                                                            ? 'border-emerald-400 bg-emerald-50 shadow-sm'
+                                                                            : 'border-gray-200 bg-white hover:border-violet-300 hover:bg-violet-50/30'
+                                                                        }`}>
+                                                                    <div className={`w-8 h-8 rounded-lg flex items-center justify-center text-base flex-shrink-0 ${isSelected ? 'bg-emerald-100' : 'bg-violet-100'}`}>{isSelected ? '✅' : '🕐'}</div>
+                                                                    <div className="flex-1 min-w-0">
+                                                                        <p className="text-xs font-bold text-gray-900">
+                                                                            {new Date(slot.slot_date + 'T00:00:00').toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })}
+                                                                        </p>
+                                                                        <p className="text-[10px] text-gray-500">{slot.start_time} → {slot.end_time} &nbsp;·&nbsp; {slot.duration}</p>
+                                                                        {slot.notes && <p className="text-[10px] text-gray-400 italic truncate">{slot.notes}</p>}
+                                                                    </div>
+                                                                    {isSelected && <span className="text-[10px] font-bold text-emerald-600 flex-shrink-0">Selected</span>}
+                                                                </button>
+                                                            );
+                                                        })}
+                                                    </div>
+                                                    <button onClick={() => { setUseManualTime(v => !v); setSelectedSlotId(null); }}
+                                                        className="text-[10px] text-violet-600 hover:underline font-semibold">
+                                                        {useManualTime ? '← Back to slots' : '✏️ Use custom date/time instead'}
+                                                    </button>
+                                                </div>
+                                            ) : (
+                                                <div className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+                                                    ⚠️ No free slots yet — enter a custom time below.
+                                                </div>
+                                            )}
+
+                                            {(useManualTime || acceptSlots.length === 0) && (
+                                                <div className="space-y-3 pt-1">
+                                                    <div className="grid grid-cols-2 gap-3">
+                                                        <div>
+                                                            <label className="block text-[10px] font-bold text-gray-500 mb-1 uppercase">Start Time</label>
+                                                            <input type="datetime-local" value={consultTime}
+                                                                onChange={e => { setConsultTime(e.target.value); setSelectedSlotId(null); }}
+                                                                className="w-full px-3 py-1.5 border border-gray-200 rounded-lg text-xs outline-none bg-white focus:ring-2 focus:ring-violet-400" />
+                                                        </div>
+                                                        <div>
+                                                            <label className="block text-[10px] font-bold text-gray-500 mb-1 uppercase">Duration</label>
+                                                            <select value={consultDuration}
+                                                                onChange={e => { setConsultDuration(e.target.value); setSelectedSlotId(null); }}
+                                                                className="w-full px-3 py-1.5 border border-gray-200 rounded-lg text-xs outline-none bg-white focus:ring-2 focus:ring-violet-400">
+                                                                <option value="15 minutes">15 Minutes</option>
+                                                                <option value="30 minutes">30 Minutes</option>
+                                                                <option value="45 minutes">45 Minutes</option>
+                                                                <option value="1 hour">1 Hour</option>
+                                                                <option value="1.5 hours">1.5 Hours</option>
+                                                                <option value="2 hours">2 Hours</option>
+                                                            </select>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            )}
+
+                                            <div className="space-y-1">
+                                                <label className="block text-[10px] font-bold text-gray-500 uppercase">📋 Documents to Carry / Bring</label>
+                                                <textarea
+                                                    value={docsToCarry}
+                                                    onChange={e => setDocsToCarry(e.target.value)}
+                                                    placeholder="e.g., Previous prescriptions, recent blood test reports, identity proof..."
+                                                    rows={2}
+                                                    className="w-full px-3 py-1.5 border border-gray-200 rounded-xl text-xs outline-none bg-white focus:ring-2 focus:ring-violet-400 resize-none"
+                                                />
+                                            </div>
+
+                                            {consultTime && (() => {
+                                                const startMs = new Date(consultTime).getTime();
+                                                const durStr = consultDuration.toLowerCase();
+                                                let durMs = 30 * 60 * 1000;
+                                                const hm = durStr.match(/(\d+)\s*hour/);
+                                                const mm = durStr.match(/(\d+)\s*min/);
+                                                if (hm) durMs = parseInt(hm[1]) * 60 * 60 * 1000;
+                                                else if (mm) durMs = parseInt(mm[1]) * 60 * 1000;
+                                                const endDate = new Date(startMs + durMs);
+                                                return (
+                                                    <div className="flex items-center gap-2 text-[10px] bg-rose-50 border border-rose-200 rounded-lg px-3 py-2 text-rose-700 font-semibold">
+                                                        🔔 Patient alarm fires at: <strong>{endDate.toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}</strong>
+                                                    </div>
+                                                );
+                                            })()}
+
+                                            <div className="flex gap-2 pt-1">
+                                                <button
+                                                    onClick={() => respondConsult(c.id, 'accepted', consultTime, consultDuration, selectedSlotId || undefined, docsToCarry || undefined)}
+                                                    disabled={respondingId === c.id || !consultTime}
+                                                    className="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white text-xs font-bold hover:opacity-90 transition-opacity disabled:opacity-50 flex items-center justify-center gap-2"
+                                                >
+                                                    {respondingId === c.id
+                                                        ? <><SpinnerIcon /> Confirming…</>
+                                                        : <>✅ Confirm &amp; Send Email</>}
+                                                </button>
+                                                <button
+                                                    onClick={() => { setAcceptingId(null); setSelectedSlotId(null); setUseManualTime(false); }}
+                                                    className="px-4 py-2 border border-gray-300 rounded-xl text-gray-600 text-xs font-bold hover:bg-gray-50 transition-colors"
+                                                >
+                                                    Cancel
+                                                </button>
+                                            </div>
+                                        </div>
+                                    ) : c.status === 'pending' && (
                                         <div className="flex gap-3 pt-1">
                                             <button
-                                                onClick={() => respondConsult(c.id, 'accepted')}
+                                                onClick={() => openAccept(c.id)}
                                                 disabled={respondingId === c.id}
                                                 className="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white text-xs font-bold hover:opacity-90 transition-opacity disabled:opacity-50 flex items-center justify-center gap-2"
                                             >
-                                                {respondingId === c.id ? '...' : '✅ Accept'}
+                                                ✅ Accept
                                             </button>
                                             <button
                                                 onClick={() => respondConsult(c.id, 'rejected')}
                                                 disabled={respondingId === c.id}
                                                 className="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-red-400 to-rose-500 text-white text-xs font-bold hover:opacity-90 transition-opacity disabled:opacity-50 flex items-center justify-center gap-2"
                                             >
-                                                {respondingId === c.id ? '...' : '❌ Decline'}
+                                                ❌ Decline
                                             </button>
                                         </div>
                                     )}
@@ -643,8 +1260,10 @@ const DoctorDashboardPage: React.FC = () => {
                             );
                         })}
                     </div>
-                )
+                )}
+            </div>
             )}
+
         </div>
     );
 };

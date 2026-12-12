@@ -1,8 +1,46 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { LearnerProfile, Credential } from '../types';
 import Lottie from 'lottie-react';
 import verificationAnimation from '../assets/verification.json';
+
+const BlockchainBadge: React.FC<{ cred: Credential }> = ({ cred }) => {
+    const [status, setStatus] = useState<{ loading: boolean; hash?: string }>({ loading: true });
+
+    useEffect(() => {
+        if (cred.status !== 'Verified') {
+            setStatus({ loading: false });
+            return;
+        }
+        import('../utils/blockchainUtils').then(async ({ verifyCertificate }) => {
+            const res = await verifyCertificate(cred);
+            if (res.verified) {
+                setStatus({ loading: false, hash: res.transactionId });
+            } else {
+                setStatus({ loading: false });
+            }
+        }).catch(() => setStatus({ loading: false }));
+    }, [cred]);
+
+    if (status.loading) return <div className="text-[10px] text-gray-400 font-mono animate-pulse mt-2 text-left">Connecting to trust ledger...</div>;
+    if (!status.hash) return null;
+
+    return (
+      <div className="mt-3.5 p-3.5 bg-emerald-50/70 border border-emerald-100 rounded-xl flex items-center justify-between text-xs font-mono text-left animate-in fade-in duration-200">
+        <div className="flex items-center gap-2">
+          <span className="text-base">⛓️</span>
+          <div>
+            <p className="font-extrabold text-emerald-800">Secured on Trust Ledger</p>
+            <p className="text-[10px] text-gray-400 truncate max-w-[280px] md:max-w-md">Hash: {status.hash}</p>
+          </div>
+        </div>
+        <span className="bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded-full text-[9px] flex-shrink-0 ml-2">
+          ON-CHAIN
+        </span>
+      </div>
+    );
+};
+
 const StatusIcon: React.FC<{ status: Credential['status'] }> = ({ status }) => {
   const iconMap = {
     Verified: (
@@ -179,6 +217,7 @@ const VerificationStatusPage: React.FC = () => {
                         </span>
                       </div>
                       <p className="text-sm text-gray-600 mt-3">{statusInfo.description}</p>
+                      <BlockchainBadge cred={cred} />
                     </div>
                   </div>
                 </div>

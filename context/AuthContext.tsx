@@ -1,8 +1,9 @@
 import React, { createContext, useState, useContext, useEffect, ReactNode } from 'react';
 import { UserType, LearnerProfile, PharmacistProfile, AdminProfile } from '../types';
 import { DUMMY_LEARNERS, DUMMY_EMPLOYERS, DUMMY_ADMINS } from '../constants';
+import { API_BASE as _API_BASE } from '../utils/apiBase';
 
-const API_BASE = 'http://localhost:3001/api';
+const API_BASE = `${_API_BASE}/api`;
 const TOKEN_KEY = 'skillstack_token';
 const USER_KEY = 'skillstack_user';
 const TYPE_KEY = 'skillstack_type';
@@ -21,6 +22,15 @@ export interface AuthUser {
   gender?: string;
   bloodGroup?: string;
   phone?: string;
+  isVerified?: boolean;
+  verificationLog?: string;
+  verificationStatus?: string;    // 'approved' | 'admin_review' | 'rejected' | 'pending'
+  verificationScore?: number;     // 0-100
+  adminRejected?: number;
+  aadhaarMasked?: string;         // masked Aadhaar stored for display
+  panMasked?: string;             // masked PAN stored for display
+  mfaEnabled?: boolean;
+  phoneVerified?: boolean;        // true when doctor's phone has been SMS-OTP verified
 }
 
 interface AuthContextType {
@@ -29,9 +39,11 @@ interface AuthContextType {
   userType: UserType | null;
   token: string | null;
   isLoading: boolean;
-  login: (email: string, pass: string, type: UserType) => Promise<{ success: boolean; error?: string }>;
+  login: (email: string, pass: string, type: UserType) => Promise<{ success: boolean; mfaRequired?: boolean; userId?: string; error?: string }>;
+  verifyMfa: (userId: string, code: string, type: UserType) => Promise<{ success: boolean; error?: string }>;
   register: (name: string, email: string, pass: string, type: UserType, extra?: Record<string, unknown>) => Promise<{ success: boolean; error?: string }>;
   logout: () => void;
+  updateAuthUser: (fields: Partial<AuthUser>) => void;
   /** Whether the API server is reachable */
   serverOnline: boolean;
 }
@@ -119,7 +131,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   }
 
   // ─── Login ─────────────────────────────────────────────────────────────────
-  const login = async (email: string, pass: string, type: UserType): Promise<{ success: boolean; error?: string }> => {
+  const login = async (email: string, pass: string, type: UserType): Promise<{ success: boolean; mfaRequired?: boolean; userId?: string; error?: string }> => {
     // ── Try API first ──
     if (serverOnline) {
       try {
@@ -129,6 +141,13 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
           body: JSON.stringify({ email, password: pass, userType: type }),
         });
         const data = await res.json();
+        if (res.status === 403 && data.verificationStatus === 'rejected') {
+          // Doctor blocked due to low verification score
+          return { success: false, error: data.error ?? 'Please verify all your info are correct.' };
+        }
+        if (res.ok && data.mfaRequired) {
+          return { success: true, mfaRequired: true, userId: data.userId };
+        }
         if (res.ok && data.token) {
           const au: AuthUser = { ...data.user, userType: type };
           persistSession(au, data.token);
@@ -161,6 +180,30 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     return { success: false, error: 'Invalid email or password.' };
   };
 
+  // ─── Verify MFA ────────────────────────────────────────────────────────────
+  const verifyMfa = async (userId: string, code: string, type: UserType): Promise<{ success: boolean; error?: string }> => {
+    try {
+      const res = await fetch(`${API_BASE}/auth/verify-mfa`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId, code }),
+      });
+      const data = await res.json();
+      if (res.ok && data.token) {
+        const au: AuthUser = { ...data.user, userType: type };
+        persistSession(au, data.token);
+        setToken(data.token);
+        setAuthUser(au);
+        setUserType(type);
+        setUser(toProfile(au));
+        return { success: true };
+      }
+      return { success: false, error: data.error ?? 'Invalid authenticator code.' };
+    } catch {
+      return { success: false, error: 'Network error. Please try again.' };
+    }
+  };
+
   // ─── Register ──────────────────────────────────────────────────────────────
   const register = async (
     name: string,
@@ -179,6 +222,10 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         body: JSON.stringify({ name, email, password: pass, userType: type, ...extra }),
       });
       const data = await res.json();
+      if (res.status === 403 && data.verificationStatus === 'rejected') {
+        // Doctor rejected by AI scoring — do not log them in
+        return { success: false, error: data.error ?? 'Please verify all your info are correct.' };
+      }
       if (res.ok && data.token) {
         const au: AuthUser = { ...data.user, userType: type };
         persistSession(au, data.token);
@@ -204,8 +251,15 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     setUser(null);
   };
 
+  const updateAuthUser = (fields: Partial<AuthUser>) => {
+    if (!authUser) return;
+    const updated = { ...authUser, ...fields };
+    setAuthUser(updated);
+    localStorage.setItem(USER_KEY, JSON.stringify(updated));
+  };
+
   return (
-    <AuthContext.Provider value={{ user, authUser, userType, token, isLoading, login, register, logout, serverOnline }}>
+    <AuthContext.Provider value={{ user, authUser, userType, token, isLoading, login, verifyMfa, register, logout, serverOnline, updateAuthUser }}>
       {children}
     </AuthContext.Provider>
   );

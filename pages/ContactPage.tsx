@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 
-const API = 'http://localhost:3001';
+import { API_BASE as _API_BASE } from '../utils/apiBase';
+const API = _API_BASE;
 
 const ContactPage: React.FC = () => {
   const [name, setName] = useState('');

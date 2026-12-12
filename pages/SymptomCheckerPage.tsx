@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { searchSymptomIcd, ALL_SYMPTOM_KEYWORDS, SEVERITY_COLORS } from '../constants/symptomIcdMap';
+import VideoCallModal from '../components/VideoCallModal';
+import RelatedDomainConceptsWidget from '../components/RelatedDomainConceptsWidget';
 import { MedicalIssue, SymptomIcdMatch, SeverityLevel } from '../types';
 
 // ─── Medical Systems Config ───────────────────────────────────────────────────
@@ -79,7 +81,8 @@ interface DoctorRow {
     license_no: string; gender?: string; age?: number;
 }
 
-const API = 'http://localhost:3001/api';
+import { API_BASE as _API_BASE } from '../utils/apiBase';
+const API = _API_BASE + '/api';
 
 // ─── Icons ────────────────────────────────────────────────────────────────────
 const SearchIcon = () => <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5"><circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" /></svg>;
@@ -307,6 +310,7 @@ const PrescriptionCard: React.FC<{
     onPaid: (id: string, txn: string) => void;
 }> = ({ pres, token, clientId, onPaid }) => {
     const [showPayment, setShowPayment] = useState(false);
+    const [downloading, setDownloading] = useState(false);
     const statusMap = {
         pending: { label: '⏳ Awaiting Payment', cls: 'bg-amber-100 text-amber-700 border-amber-200' },
         paid: { label: '💳 Paid — Collect at Pharmacy', cls: 'bg-blue-100 text-blue-700 border-blue-200' },
@@ -314,6 +318,29 @@ const PrescriptionCard: React.FC<{
     };
     const st = statusMap[pres.status] ?? statusMap.pending;
     const fmt = (d: string) => new Date(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+
+    const handleDownloadPDF = async () => {
+        setDownloading(true);
+        try {
+            const res = await fetch(`${API}/prescriptions/${pres.id}/pdf`, {
+                headers: { Authorization: `Bearer ${token}` }
+            });
+            if (!res.ok) throw new Error('Failed to generate prescription PDF');
+            const blob = await res.blob();
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Prescription_${pres.id}.pdf`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+        } catch (error) {
+            console.error(error);
+            alert('Error downloading PDF');
+        } finally {
+            setDownloading(false);
+        }
+    };
 
     return (
         <>
@@ -324,7 +351,12 @@ const PrescriptionCard: React.FC<{
                 {/* Header */}
                 <div className="px-5 py-4 border-b border-gray-100 flex items-start justify-between gap-3 flex-wrap">
                     <div>
-                        <p className="font-bold text-gray-900">Dr. {pres.doctor_name_full ?? pres.doctor_name}</p>
+                        <p className="font-bold text-gray-900">
+                            {(() => {
+                                const name = pres.doctor_name_full ?? pres.doctor_name;
+                                return name && name.toLowerCase().startsWith('dr.') ? name : `Dr. ${name}`;
+                            })()}
+                        </p>
                         {pres.doctor_specialization && <p className="text-xs text-gray-500">{pres.doctor_specialization}</p>}
                     </div>
                     <div className="flex items-center gap-3 flex-wrap">
@@ -367,18 +399,24 @@ const PrescriptionCard: React.FC<{
                             <p className="text-xs text-gray-500">Total Amount</p>
                             <p className="text-2xl font-extrabold text-gray-900">₹{pres.total_cost.toFixed(2)}</p>
                         </div>
-                        {pres.status === 'pending' && (
-                            <button onClick={() => setShowPayment(true)}
-                                className="flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-700 text-white font-bold rounded-xl hover:opacity-90 transition-opacity shadow-md">
-                                <CardIcon /> Pay Now
+                        <div className="flex items-center gap-2">
+                            <button onClick={handleDownloadPDF} disabled={downloading}
+                                className="flex items-center gap-1.5 px-4 py-2 border border-gray-200 hover:bg-gray-50 text-gray-600 font-bold rounded-xl transition-colors shadow-sm text-xs disabled:opacity-50">
+                                📄 {downloading ? 'Downloading...' : 'Download PDF'}
                             </button>
-                        )}
-                        {pres.status === 'dispensed' && pres.dispensed_at && (
-                            <div className="text-right">
-                                <p className="text-xs text-green-600 font-semibold">Collected on</p>
-                                <p className="text-sm font-bold text-green-700">{fmt(pres.dispensed_at)}</p>
-                            </div>
-                        )}
+                            {pres.status === 'pending' && (
+                                <button onClick={() => setShowPayment(true)}
+                                    className="flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-700 text-white font-bold rounded-xl hover:opacity-90 transition-opacity shadow-md text-xs">
+                                    <CardIcon /> Pay Now
+                                </button>
+                            )}
+                            {pres.status === 'dispensed' && pres.dispensed_at && (
+                                <div className="text-right ml-2">
+                                    <p className="text-[10px] text-green-600 font-bold uppercase leading-none">Collected on</p>
+                                    <p className="text-xs font-extrabold text-green-700 mt-0.5">{fmt(pres.dispensed_at)}</p>
+                                </div>
+                            )}
+                        </div>
                     </div>
                 </div>
             </div>
@@ -419,10 +457,124 @@ const ConfidenceBadge: React.FC<{ confidence: SymptomIcdMatch['confidence'] }> =
     return <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${styles[confidence]}`}>{confidence} match</span>;
 };
 
+// ─── Audio Alarm and Feedback Form Utilities ──────────────────────────────────
+let alarmAudioCtx: AudioContext | null = null;
+let alarmOscillator: OscillatorNode | null = null;
+let alarmIntervalId: any = null;
+
+const startAlarmTone = () => {
+    if (alarmAudioCtx) return;
+    try {
+        const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
+        alarmAudioCtx = new AudioContextClass();
+        alarmOscillator = alarmAudioCtx.createOscillator();
+        const gainNode = alarmAudioCtx.createGain();
+        
+        alarmOscillator.connect(gainNode);
+        gainNode.connect(alarmAudioCtx.destination);
+        
+        alarmOscillator.type = 'sine';
+        alarmOscillator.frequency.setValueAtTime(880, alarmAudioCtx.currentTime);
+        gainNode.gain.setValueAtTime(0.3, alarmAudioCtx.currentTime);
+        
+        alarmOscillator.start();
+        
+        let state = true;
+        alarmIntervalId = setInterval(() => {
+            if (alarmAudioCtx) {
+                gainNode.gain.setValueAtTime(state ? 0.3 : 0.0, alarmAudioCtx.currentTime);
+                state = !state;
+            }
+        }, 300);
+    } catch (e) {
+        console.error("Audio failed:", e);
+    }
+};
+
+const stopAlarmTone = () => {
+    if (alarmIntervalId) {
+        clearInterval(alarmIntervalId);
+        alarmIntervalId = null;
+    }
+    if (alarmOscillator) {
+        try { alarmOscillator.stop(); } catch (e) {}
+        alarmOscillator = null;
+    }
+    if (alarmAudioCtx) {
+        try { alarmAudioCtx.close(); } catch (e) {}
+        alarmAudioCtx = null;
+    }
+};
+
+const ClientFeedbackForm: React.FC<{ consult: any; token: string; onSubmitted: () => void }> = ({ consult, token, onSubmitted }) => {
+    const [attended, setAttended] = React.useState(true);
+    const [feedback, setFeedback] = React.useState('');
+    const [loading, setLoading] = React.useState(false);
+    const [error, setError] = React.useState('');
+
+    const handleSubmit = async () => {
+        setLoading(true);
+        setError('');
+        try {
+            const res = await fetch(`${API}/consultations/${consult.id}/feedback/client`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Authorization: `Bearer ${token}`
+                },
+                body: JSON.stringify({ attended, feedback: feedback.trim() })
+            });
+            const data = await res.ok ? await res.json() : null;
+            if (res.ok) {
+                onSubmitted();
+            } else {
+                setError(data?.error || 'Failed to submit feedback.');
+            }
+        } catch {
+            setError('Network error.');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    return (
+        <div className="bg-rose-50/50 border border-rose-200 rounded-xl p-4 space-y-3 mt-3">
+            <p className="text-xs font-bold text-rose-800">📋 Consultation Feedback Form</p>
+            <p className="text-[11px] text-gray-500">This consultation session has ended. Please provide your feedback below.</p>
+            
+            <label className="flex items-center gap-2 text-xs font-bold text-gray-700 cursor-pointer">
+                <input type="checkbox" checked={attended} onChange={e => setAttended(e.target.checked)} className="rounded text-rose-500 focus:ring-rose-400" />
+                Did you attend this consultation session?
+            </label>
+
+            <div className="space-y-1">
+                <label className="block text-[10px] font-bold text-gray-500 uppercase">Feedback Notes</label>
+                <textarea
+                    value={feedback}
+                    onChange={e => setFeedback(e.target.value)}
+                    placeholder="Enter feedback notes, overall experience or next steps..."
+                    rows={2}
+                    className="w-full px-3 py-2 border border-gray-200 rounded-lg text-xs outline-none bg-white focus:ring-2 focus:ring-rose-400 resize-none"
+                />
+            </div>
+
+            {error && <p className="text-[11px] font-bold text-red-600">❌ {error}</p>}
+
+            <button
+                onClick={handleSubmit}
+                disabled={loading}
+                className="px-4 py-2 bg-gradient-to-r from-rose-500 to-rose-600 hover:from-rose-600 hover:to-rose-700 text-white text-xs font-bold rounded-lg transition-colors disabled:opacity-60"
+            >
+                {loading ? 'Submitting...' : 'Submit Feedback'}
+            </button>
+        </div>
+    );
+};
+
 // ─── Main Page ────────────────────────────────────────────────────────────────
 const SymptomCheckerPage: React.FC = () => {
     const { authUser, token } = useAuth();
-    const [activeTab, setActiveTab] = useState<'symptoms' | 'prescriptions' | 'doctors'>('symptoms');
+    const [activeTab, setActiveTab] = useState<'symptoms' | 'prescriptions' | 'doctors' | 'consultations'>('symptoms');
     // Doctor-finder state
     const [selectedSystem, setSelectedSystem] = useState<string | null>(null);
     const [doctors, setDoctors] = useState<DoctorRow[]>([]);
@@ -444,6 +596,57 @@ const SymptomCheckerPage: React.FC = () => {
     const inputRef = useRef<HTMLInputElement>(null);
     const clientId = authUser?.id;
 
+    // Consultation scheduling states
+    const [consultations, setConsultations] = useState<any[]>([]);
+    const [consultAlarmLoading, setConsultAlarmLoading] = useState(false);
+    const [consultAlarmError, setConsultAlarmError] = useState('');
+    const [activeVideoCallId, setActiveVideoCallId] = useState<string | null>(null);
+    const [activeVideoCallDocName, setActiveVideoCallDocName] = useState<string>('');
+    const [sandboxMode, setSandboxMode] = useState<boolean>(false);
+    const [expandedNotesId, setExpandedNotesId] = useState<string | null>(null);
+
+    const handleJoinVideoCall = async (c: any) => {
+        if (!c.google_meet_url) {
+            alert('Your doctor is currently setting up the Google Meet room. Please wait a moment and try joining again.');
+            return;
+        }
+
+        try {
+            await fetch(`${API}/consultations/${c.id}/call/join`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}`
+                },
+                body: JSON.stringify({ userType: 'client' })
+            });
+        } catch (err) {
+            console.error('Failed to trigger join session signal:', err);
+        }
+
+        const targetUrl = `${c.google_meet_url}${c.google_meet_url.includes('?') ? '&' : '?'}consultationId=${c.id}&token=${token}`;
+        window.open(targetUrl, '_blank');
+        loadConsultations();
+    };
+
+    const loadConsultations = useCallback(async () => {
+        if (!token) return;
+        setConsultAlarmLoading(true);
+        setConsultAlarmError('');
+        try {
+            const res = await fetch(`${API}/consultations/mine`, {
+                headers: { Authorization: `Bearer ${token}` }
+            });
+            const data = await res.json();
+            if (res.ok) setConsultations(data);
+            else setConsultAlarmError(data.error || 'Failed to load consultations.');
+        } catch {
+            setConsultAlarmError('Server unreachable. Please check database connection.');
+        } finally {
+            setConsultAlarmLoading(false);
+        }
+    }, [token]);
+
     // ── Load issues ──────────────────────────────────────────────────────────────
     const loadIssues = useCallback(async () => {
         if (!clientId || !token) return;
@@ -460,7 +663,55 @@ const SymptomCheckerPage: React.FC = () => {
         catch { } finally { setLoadingPres(false); }
     }, [token]);
 
-    useEffect(() => { loadIssues(); loadPrescriptions(); }, [loadIssues, loadPrescriptions]);
+    const handleDownloadConsultationPDF = async (consultId: string) => {
+        try {
+            const res = await fetch(`${API}/consultations/${consultId}/pdf`, {
+                headers: { Authorization: `Bearer ${token}` }
+            });
+            if (!res.ok) throw new Error('Failed to generate consultation PDF');
+            const blob = await res.blob();
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Consultation_Alarm_${consultId}.pdf`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+        } catch (error) {
+            console.error(error);
+            alert('Error downloading consultation alarm ticket PDF');
+        }
+    };
+
+    useEffect(() => { loadIssues(); loadPrescriptions(); loadConsultations(); }, [loadIssues, loadPrescriptions, loadConsultations]);
+
+    // Alarm sounds 15 minutes before starting and ends within 2 minutes (so stops 13 minutes before start)
+    useEffect(() => {
+        const checkAlarms = () => {
+            const now = Date.now();
+            const hasActiveAlarm = consultations.some(c => {
+                if (c.status !== 'accepted' || !c.consult_time) return false;
+                const startMs = new Date(c.consult_time).getTime();
+                const alarmStart = startMs - 15 * 60 * 1000;
+                const alarmEnd = startMs - 13 * 60 * 1000;
+                return now >= alarmStart && now < alarmEnd;
+            });
+            
+            if (hasActiveAlarm) {
+                startAlarmTone();
+            } else {
+                stopAlarmTone();
+            }
+        };
+
+        const timer = setInterval(checkAlarms, 2000);
+        checkAlarms();
+
+        return () => {
+            clearInterval(timer);
+            stopAlarmTone();
+        };
+    }, [consultations]);
 
     // ── Load doctors by chosen medical system ────────────────────────────────────
     const loadDoctors = useCallback(async (system: string) => {
@@ -589,40 +840,50 @@ const SymptomCheckerPage: React.FC = () => {
         setPrescriptions(prev => prev.map(p => p.id === id ? { ...p, paid: 1, status: 'paid' } : p));
     };
 
+    const upcomingConsultCount = consultations.filter(c => {
+        return c.status === 'accepted' && c.consult_time && new Date(c.consult_time).getTime() > Date.now();
+    }).length;
     const pendingPres = prescriptions.filter(p => p.status === 'pending');
     const severityOpts: SeverityLevel[] = ['Mild', 'Moderate', 'Severe', 'Critical'];
 
     return (
-        <div className="max-w-4xl mx-auto px-4 py-8 space-y-6">
+        <div className="max-w-5xl mx-auto px-3 sm:px-4 py-4 sm:py-6 space-y-4 sm:space-y-6">
             {/* Header */}
-            <div className="relative overflow-hidden bg-gradient-to-br from-rose-500 to-pink-600 rounded-2xl p-8 text-white shadow-lg">
-                <div className="absolute top-0 right-0 w-48 h-48 bg-white/10 rounded-full -translate-y-1/4 translate-x-1/4" />
-                <div className="relative flex items-start gap-4">
-                    <div className="bg-white/20 p-3 rounded-xl"><HeartIcon /></div>
-                    <div>
-                        <h1 className="text-2xl font-extrabold">My Health Portal</h1>
-                        <p className="text-rose-100 text-sm">👤 {authUser?.name} · {myIssues.length} symptom{myIssues.length !== 1 ? 's' : ''} recorded · {prescriptions.length} prescription{prescriptions.length !== 1 ? 's' : ''}</p>
-                        {pendingPres.length > 0 && (
-                            <div className="mt-2 inline-flex items-center gap-1.5 bg-white/20 border border-white/30 rounded-full px-3 py-1">
-                                <span className="w-2 h-2 rounded-full bg-yellow-300 animate-pulse" />
-                                <span className="text-xs font-semibold">{pendingPres.length} prescription{pendingPres.length !== 1 ? 's' : ''} awaiting payment</span>
-                            </div>
-                        )}
+            <div className="relative overflow-hidden bg-gradient-to-br from-rose-500 to-pink-600 rounded-2xl p-5 sm:p-8 text-white shadow-lg">
+                <div className="absolute top-0 right-0 w-48 h-48 bg-white/10 rounded-full -translate-y-1/4 translate-x-1/4 animate-pulse" style={{ animationDuration: '4s' }} />
+                <div className="relative flex justify-between items-start gap-4 flex-wrap">
+                    <div className="flex items-center gap-3">
+                        <div className="bg-white/20 p-2.5 rounded-xl flex-shrink-0"><HeartIcon /></div>
+                        <div>
+                            <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight">My Health Portal</h1>
+                            <p className="text-rose-100 text-xs sm:text-sm mt-0.5">👤 {authUser?.name}</p>
+                        </div>
+                    </div>
+                    {/* Patient ID card combined */}
+                    <div className="bg-white/15 backdrop-blur-sm rounded-xl px-3 sm:px-4 py-1.5 sm:py-2 border border-white/10 text-right">
+                        <p className="text-rose-200 text-[9px] sm:text-[10px] font-bold uppercase tracking-wider">Patient ID</p>
+                        <code className="text-xs sm:text-sm font-mono font-bold block">{clientId}</code>
                     </div>
                 </div>
+
+                {/* Stats grid (the bar) */}
+                <div className="relative mt-5 grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 max-w-md sm:max-w-lg">
+                    <div className="text-center"><p className="text-xl sm:text-2xl font-bold">{myIssues.length}</p><p className="text-[10px] sm:text-xs text-rose-100">Symptoms</p></div>
+                    <div className="text-center border-l border-white/20"><p className="text-xl sm:text-2xl font-bold">{prescriptions.length}</p><p className="text-[10px] sm:text-xs text-rose-100">Prescriptions</p></div>
+                    <div className="text-center sm:border-l border-white/20"><p className="text-xl sm:text-2xl font-bold">{pendingPres.length}</p><p className="text-[10px] sm:text-xs text-rose-100">Unpaid</p></div>
+                    <div className="text-center border-l border-white/20"><p className="text-xl sm:text-2xl font-bold">{upcomingConsultCount}</p><p className="text-[10px] sm:text-xs text-rose-100">Upcoming Consults</p></div>
+                </div>
+
+                {pendingPres.length > 0 && (
+                    <div className="mt-4 inline-flex items-center gap-1.5 bg-white/20 border border-white/30 rounded-full px-3 py-1 relative z-10">
+                        <span className="w-2 h-2 rounded-full bg-yellow-300 animate-pulse" />
+                        <span className="text-xs font-semibold">{pendingPres.length} prescription{pendingPres.length !== 1 ? 's' : ''} awaiting payment</span>
+                    </div>
+                )}
             </div>
 
-            {/* Patient ID card */}
-            <div className="bg-gradient-to-r from-slate-800 to-slate-900 rounded-2xl p-5 text-white flex items-center justify-between gap-4">
-                <div>
-                    <p className="text-slate-400 text-xs font-semibold uppercase tracking-wide">Your Patient ID</p>
-                    <code className="text-lg font-mono font-bold mt-1 block">{clientId}</code>
-                    <p className="text-slate-400 text-xs mt-1">Show this to the pharmacist when collecting medicines</p>
-                </div>
-                <div className="w-14 h-14 rounded-xl bg-white/10 flex items-center justify-center flex-shrink-0">
-                    <svg className="w-7 h-7 text-white" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M15 9h3.75M15 12h3.75M15 15h3.75M4.5 19.5h15a2.25 2.25 0 002.25-2.25V6.75A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25v10.5A2.25 2.25 0 004.5 19.5zm6-10.125a1.875 1.875 0 11-3.75 0 1.875 1.875 0 013.75 0zm1.294 6.336a6.721 6.721 0 01-3.17.789 6.721 6.721 0 01-3.168-.789 3.376 3.376 0 016.338 0z" /></svg>
-                </div>
-            </div>
+            {/* Personalized Medical Domain Concepts Widget */}
+            <RelatedDomainConceptsWidget className="mb-6" />
 
             {/* Tabs */}
             <div className="flex border-b border-gray-200 gap-1 overflow-x-auto">
@@ -638,6 +899,15 @@ const SymptomCheckerPage: React.FC = () => {
                 <button onClick={() => setActiveTab('doctors')}
                     className={`px-5 py-2.5 text-sm font-semibold border-b-2 transition-colors whitespace-nowrap ${activeTab === 'doctors' ? 'border-rose-500 text-rose-600' : 'border-transparent text-gray-500 hover:text-gray-700'}`}>
                     👨‍⚕️ Find a Doctor
+                </button>
+                <button onClick={() => { setActiveTab('consultations'); loadConsultations(); }}
+                    className={`px-5 py-2.5 text-sm font-semibold border-b-2 transition-colors flex items-center gap-2 whitespace-nowrap ${activeTab === 'consultations' ? 'border-rose-500 text-rose-600' : 'border-transparent text-gray-500 hover:text-gray-700'}`}>
+                    📬 Consultation Alarms ({consultations.filter(c => c.status === 'accepted' && c.consult_time && new Date(c.consult_time).getTime() > Date.now()).length})
+                    {consultations.filter(c => c.status === 'accepted' && c.consult_time && new Date(c.consult_time).getTime() > Date.now()).length > 0 && (
+                        <span className="bg-emerald-500 text-white text-[10px] px-1.5 py-0.5 rounded-full font-bold animate-pulse">
+                            {consultations.filter(c => c.status === 'accepted' && c.consult_time && new Date(c.consult_time).getTime() > Date.now()).length}
+                        </span>
+                    )}
                 </button>
             </div>
 
@@ -967,6 +1237,218 @@ const SymptomCheckerPage: React.FC = () => {
                             <p className="text-xs text-blue-700 leading-relaxed">
                                 <strong>Tip:</strong> Select a medical system above to see matched doctors. You can switch systems anytime to explore different treatment options.
                             </p>
+                        </div>
+                    )}
+                </div>
+            )}
+
+            {activeTab === 'consultations' && (
+                <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 space-y-5">
+                    <div className="flex justify-between items-center flex-wrap gap-4 border-b border-gray-100 pb-4">
+                        <div>
+                            <h2 className="text-lg font-bold text-gray-900">🩺 Consultation Reminders & Alarms</h2>
+                            <p className="text-xs text-gray-500 mt-1">Check scheduled telehealth appointment timings and countdown alarms for confirmation by doctors.</p>
+                        </div>
+                        <label className="flex items-center gap-2 bg-indigo-50 border border-indigo-200 text-indigo-700 px-4 py-2 rounded-xl text-xs font-bold cursor-pointer transition-all hover:bg-indigo-100 select-none shadow-sm">
+                            <input type="checkbox" checked={sandboxMode} onChange={e => setSandboxMode(e.target.checked)} className="rounded text-indigo-600 focus:ring-indigo-400 cursor-pointer" />
+                            ⚙️ Sandbox: Bypass call time restrictions
+                        </label>
+                    </div>
+
+                    {consultAlarmLoading ? (
+                        <div className="flex justify-center py-12">
+                            <SpinnerIcon />
+                        </div>
+                    ) : consultAlarmError ? (
+                        <p className="p-4 bg-red-50 border border-red-200 text-red-800 rounded-xl text-xs font-semibold">{consultAlarmError}</p>
+                    ) : consultations.length === 0 ? (
+                        <div className="text-center py-12 bg-gray-50/50 rounded-2xl border border-dashed border-gray-200 p-6">
+                            <span className="text-4xl">📬</span>
+                            <h3 className="text-sm font-bold text-gray-700 mt-2">No Appointments Scheduled</h3>
+                            <p className="text-xs text-gray-400 mt-1">You haven't requested any medical consultations. Go to the "Find a Doctor" tab to submit requests.</p>
+                        </div>
+                    ) : (
+                        <div className="space-y-4">
+                            {consultations.map(c => {
+                                const isAccepted = c.status === 'accepted';
+                                const isRejected = c.status === 'rejected';
+                                const statusCls = isAccepted 
+                                    ? 'bg-emerald-100 text-emerald-800 border-emerald-200' 
+                                    : isRejected 
+                                        ? 'bg-red-100 text-red-800 border-red-200' 
+                                        : 'bg-amber-100 text-amber-800 border-amber-250';
+                                
+                                // Alarm count calculations — alarm fires relative to consultation END time
+                                let alarmText = '';
+                                let isImminent = false;
+                                let endTime: Date | null = null;
+
+                                if (isAccepted && c.consult_time) {
+                                    const startMs = new Date(c.consult_time).getTime();
+
+                                    // Parse duration string (e.g. "30 minutes", "1 hour", "45 minutes") → ms
+                                    const durStr = (c.consult_duration || '30 minutes').toLowerCase();
+                                    let durMs = 30 * 60 * 1000; // default 30 min
+                                    const hourMatch = durStr.match(/(\d+)\s*hour/);
+                                    const minMatch = durStr.match(/(\d+)\s*min/);
+                                    if (hourMatch) durMs = parseInt(hourMatch[1]) * 60 * 60 * 1000;
+                                    else if (minMatch) durMs = parseInt(minMatch[1]) * 60 * 1000;
+
+                                    endTime = new Date(startMs + durMs);
+                                    const now = Date.now();
+                                    const msToStart = startMs - now;
+                                    const msToEnd = endTime.getTime() - now;
+
+                                    if (msToStart > 0) {
+                                        // Consultation hasn't started yet
+                                        const minsToStart = Math.floor(msToStart / 60000);
+                                        const h = Math.floor(minsToStart / 60);
+                                        const m = minsToStart % 60;
+                                        if (minsToStart <= 60) isImminent = true;
+                                        alarmText = h > 0
+                                            ? `⏰ Appointment starts in ${h}h ${m}m`
+                                            : `⏰ Appointment starts in ${m}m — Please prepare to join!`;
+                                    } else if (msToEnd > 0) {
+                                        // Consultation is currently active
+                                        const minsToEnd = Math.floor(msToEnd / 60000);
+                                        const h = Math.floor(minsToEnd / 60);
+                                        const m = minsToEnd % 60;
+                                        isImminent = true;
+                                        alarmText = h > 0
+                                            ? `🟢 Session active — ends in ${h}h ${m}m`
+                                            : `🟢 Session active — ends in ${m}m`;
+                                    } else {
+                                        // Consultation has ended
+                                        alarmText = '✅ Consultation session has ended.';
+                                    }
+                                }
+
+                                return (
+                                    <div key={c.id} className={`p-5 rounded-2xl border transition-all ${
+                                        isImminent 
+                                            ? 'bg-gradient-to-r from-red-50 to-amber-50/50 border-red-200 shadow-sm animate-pulse' 
+                                            : 'bg-white border-gray-200 shadow-sm'
+                                    } space-y-4`}>
+                                        <div className="flex justify-between items-start flex-wrap gap-2">
+                                            <div>
+                                                <h4 className="font-extrabold text-gray-800 text-sm">
+                                                    {(() => {
+                                                        const name = c.doctor_name || 'Medical Specialist';
+                                                        return name.toLowerCase().startsWith('dr.') ? name : `Dr. ${name}`;
+                                                    })()}
+                                                </h4>
+                                                <p className="text-xs text-gray-500 font-medium">{c.specialization || 'General Physician'} · {c.hospital || 'Workplace'}</p>
+                                            </div>
+                                            <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border uppercase ${statusCls}`}>
+                                                {c.status}
+                                            </span>
+                                        </div>
+
+                                        {c.message && (
+                                            <div className="bg-gray-50/50 border border-gray-150 p-3.5 rounded-xl text-xs italic text-gray-600 leading-relaxed">
+                                                "{c.message}"
+                                            </div>
+                                        )}
+
+                                        {isAccepted && c.consult_time && (
+                                            <div className="bg-gradient-to-r from-emerald-50/30 to-teal-50/30 border border-emerald-150 p-4 rounded-xl space-y-2">
+                                                <div className="flex justify-between text-xs text-emerald-900">
+                                                    <span>📅 Starts:</span>
+                                                    <strong className="font-bold">{new Date(c.consult_time).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}</strong>
+                                                </div>
+                                                <div className="flex justify-between text-xs text-emerald-950">
+                                                    <span>⏱️ Duration:</span>
+                                                    <strong className="font-bold">{c.consult_duration || '30 minutes'}</strong>
+                                                </div>
+                                                {endTime && (
+                                                    <div className="flex justify-between text-xs text-emerald-950">
+                                                        <span>🔔 Ends (Alarm time):</span>
+                                                        <strong className="font-bold text-rose-700">{endTime.toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}</strong>
+                                                    </div>
+                                                )}
+                                                {c.docs_to_carry && (
+                                                    <div className="mt-2 text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-lg p-3">
+                                                        📋 <strong>Documents to Carry:</strong> {c.docs_to_carry}
+                                                    </div>
+                                                )}
+                                                {/* Video consultation streaming option */}
+                                                {(sandboxMode || (() => {
+                                                    const startMs = new Date(c.consult_time).getTime();
+                                                    const durStr = (c.consult_duration || '30 minutes').toLowerCase();
+                                                    let durMs = 30 * 60 * 1000;
+                                                    const hourMatch = durStr.match(/(\d+)\s*hour/);
+                                                    const minMatch = durStr.match(/(\d+)\s*min/);
+                                                    if (hourMatch) durMs = parseInt(hourMatch[1]) * 60 * 60 * 1000;
+                                                    else if (minMatch) durMs = parseInt(minMatch[1]) * 60 * 1000;
+                                                    const endTimeMs = startMs + durMs;
+                                                    const now = Date.now();
+                                                    return now >= startMs && now <= endTimeMs;
+                                                })()) ? (
+                                                    <button onClick={() => handleJoinVideoCall(c)}
+                                                    className="w-full mt-3 flex items-center justify-center gap-2 py-3 px-4 bg-gradient-to-r from-rose-500 to-red-600 hover:from-rose-600 hover:to-red-700 text-white font-extrabold rounded-xl shadow-md transition-all text-xs tracking-wider uppercase animate-pulse">
+                                                        🔴 Join Live Video Call
+                                                    </button>
+                                                ) : (
+                                                    <div className="mt-2 text-[10px] text-gray-400 bg-gray-50 border border-gray-150 rounded-lg p-2.5 text-center font-medium">
+                                                        🔒 Video call link activates automatically at scheduled consultation time.
+                                                    </div>
+                                                )}
+
+                                                <button onClick={() => handleDownloadConsultationPDF(c.id)}
+                                                    className="w-full mt-2 flex items-center justify-center gap-2 py-2 px-4 border border-emerald-250 hover:bg-emerald-50 text-emerald-800 font-bold rounded-xl transition-colors text-xs bg-white shadow-sm">
+                                                    📅 Download Alarm Ticket (PDF)
+                                                </button>
+
+                                                {/* Clinical Summary Notes if available */}
+                                                {c.call_notes && (
+                                                    <div className="mt-2 space-y-1.5">
+                                                        <button onClick={() => setExpandedNotesId(expandedNotesId === c.id ? null : c.id)}
+                                                            className="w-full flex items-center justify-center gap-1.5 py-2 px-4 bg-indigo-50 border border-indigo-200 hover:bg-indigo-150 text-indigo-700 font-bold rounded-xl transition-colors text-xs shadow-sm">
+                                                            📋 {expandedNotesId === c.id ? 'Hide Clinical Meeting Notes' : '📋 View Clinical Meeting Notes (AI Summary)'}
+                                                        </button>
+                                                        {expandedNotesId === c.id && (
+                                                            <div className="bg-slate-50 border border-indigo-150 p-4 rounded-xl font-mono text-[10px] text-gray-700 whitespace-pre-wrap leading-relaxed max-h-60 overflow-y-auto border-t-4 border-t-indigo-500">
+                                                                {c.call_notes}
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                )}
+                                                {alarmText && (
+                                                    <div className={`mt-3 text-xs font-extrabold flex items-center gap-1 rounded-lg px-3 py-2 ${
+                                                        isImminent
+                                                            ? 'bg-red-50 text-red-700 border border-red-200'
+                                                            : alarmText.startsWith('✅')
+                                                                ? 'bg-gray-50 text-gray-500 border border-gray-200'
+                                                                : 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                                                    }`}>
+                                                        {alarmText}
+                                                    </div>
+                                                )}
+                                                {endTime && Date.now() > endTime.getTime() && (
+                                                    <div className="mt-4 pt-4 border-t border-gray-150">
+                                                        {c.user_feedback_at ? (
+                                                            <div className="bg-emerald-50 border border-emerald-100 rounded-xl p-3.5 space-y-2 text-xs text-emerald-900">
+                                                                <p className="font-bold flex items-center gap-1">📋 Your Session Feedback</p>
+                                                                <p><strong>Attended:</strong> {c.user_attended ? '✅ Yes' : '❌ No'}</p>
+                                                                {c.user_feedback && <p><strong>Notes:</strong> "{c.user_feedback}"</p>}
+                                                                <p className="text-[10px] text-emerald-600">Submitted at: {new Date(c.user_feedback_at).toLocaleString('en-IN')}</p>
+                                                            </div>
+                                                        ) : (
+                                                            <ClientFeedbackForm consult={c} token={token || ''} onSubmitted={loadConsultations} />
+                                                        )}
+                                                    </div>
+                                                )}
+                                            </div>
+                                        )}
+
+                                        {!isAccepted && !isRejected && (
+                                            <div className="bg-amber-50/50 border border-amber-150 p-3 rounded-xl text-xs text-amber-850">
+                                                ⏳ Awaiting Doctor scheduling. You will receive an automated email when confirmed.
+                                            </div>
+                                        )}
+                                    </div>
+                                );
+                            })}
                         </div>
                     )}
                 </div>

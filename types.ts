@@ -1,6 +1,7 @@
 export enum UserType {
   Learner = 'learner',
   Pharmacist = 'pharmacist',   // renamed from 'employer' — dispenses medicines per prescription
+  Employer = 'pharmacist',     // legacy compatibility for Sidebar
   Admin = 'admin',
   Client = 'client',       // patient
   Doctor = 'doctor',
@@ -73,15 +74,15 @@ export interface LearnerProfile {
   credentials?: Credential[];
 }
 
-// Pharmacist — dispenses medicines based on doctor prescriptions (ICD/TM2 codes)
 export interface PharmacistProfile {
   id: string;
-  name: string;
+  name?: string;               // optional for dummy employers compatibility
   email: string;
   password?: string;
   pharmacy_name?: string;    // name of pharmacy / hospital pharmacy dept
   license_no?: string;       // pharmacist license number
   hospital?: string;         // affiliated hospital
+  companyName?: string;      // legacy companyName support
 }
 
 // Keep EmployerProfile as alias for backward compat (some components may reference it)

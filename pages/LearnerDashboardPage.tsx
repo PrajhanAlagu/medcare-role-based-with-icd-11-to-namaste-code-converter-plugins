@@ -9,6 +9,7 @@ import { Link } from 'react-router-dom';
 import Lottie from 'lottie-react';
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from 'recharts';
 import CertificateModal from '../components/CertificateModal';
+import RelatedDomainConceptsWidget from '../components/RelatedDomainConceptsWidget';
 import suggestionAnimation from '../assets/Manager.json';
 
 const AwardIcon = () => (
@@ -214,6 +215,9 @@ const LearnerDashboardPage: React.FC = () => {
             </div>
           </div>
         </div>
+
+        {/* Personalized Domain Concepts Widget */}
+        <RelatedDomainConceptsWidget className="mb-6" />
 
         {/* Recent Skill Scores */}
         <div className="bg-white rounded-2xl shadow-sm p-6">

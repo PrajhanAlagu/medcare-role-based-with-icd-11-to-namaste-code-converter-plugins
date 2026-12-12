@@ -232,6 +232,48 @@ const LandingPage: React.FC = () => {
         </div>
       </section>
 
+      {/* ════ MEDICAL DOMAINS SHOWCASE ════ */}
+      <section className="py-20 bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white relative overflow-hidden">
+        <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-violet-600/20 rounded-full blur-3xl" />
+        <div className="absolute bottom-0 left-0 w-[500px] h-[500px] bg-cyan-600/20 rounded-full blur-3xl" />
+        <div className="max-w-7xl mx-auto px-4 relative z-10">
+          <div className="text-center mb-14">
+            <span className="px-3.5 py-1.5 rounded-full text-xs font-bold bg-violet-500/20 text-violet-300 border border-violet-500/30 uppercase tracking-widest">
+              Domain Expansion &amp; Cloud Security
+            </span>
+            <h2 className="text-4xl font-extrabold mt-3 mb-3">12+ Specialized Medical Industry Domains</h2>
+            <p className="text-slate-300 max-w-2xl mx-auto text-sm leading-relaxed">
+              Empowering healthcare professionals across Cloud, Cybersecurity, Telemedicine, Genomics, Radiology AI, and Pharma R&amp;D with Aadhaar &amp; PCI TOTP verification.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-12">
+            {[
+              { icon: '☁️', title: 'Healthcare Cloud', desc: 'FHIR R4 & AWS HealthOmics', color: 'from-sky-500/20 to-blue-600/20 border-sky-500/30' },
+              { icon: '🛡️', title: 'Cybersecurity & HIPAA', desc: 'Zero-trust & ISO 27001', color: 'from-red-500/20 to-rose-600/20 border-red-500/30' },
+              { icon: '📱', title: 'Telemedicine Tech', desc: 'Remote Care & WebRTC', color: 'from-emerald-500/20 to-teal-600/20 border-emerald-500/30' },
+              { icon: '🧬', title: 'Genomics & BioInfo', desc: 'VCF Analytics & DNA Sequencing', color: 'from-purple-500/20 to-violet-600/20 border-purple-500/30' },
+              { icon: '🔬', title: 'Radiology AI', desc: 'DICOM & Chest X-Ray AI', color: 'from-amber-500/20 to-orange-600/20 border-amber-500/30' },
+              { icon: '💊', title: 'Pharma R&D', desc: 'Clinical Trials & PCI Registry', color: 'from-indigo-500/20 to-blue-700/20 border-indigo-500/30' },
+              { icon: '🧠', title: 'Mental Health Tech', desc: 'Digital Biomarkers & CBT', color: 'from-pink-500/20 to-rose-500/20 border-pink-500/30' },
+              { icon: '🚑', title: 'Emergency Care', desc: 'Real-time Triage & Trauma', color: 'from-red-600/20 to-orange-500/20 border-red-600/30' },
+            ].map(d => (
+              <div key={d.title} className={`p-5 rounded-2xl bg-gradient-to-br ${d.color} border backdrop-blur-md hover:-translate-y-1 transition-all duration-300`}>
+                <span className="text-3xl mb-3 block">{d.icon}</span>
+                <h4 className="font-bold text-sm text-white mb-1">{d.title}</h4>
+                <p className="text-xs text-slate-400">{d.desc}</p>
+              </div>
+            ))}
+          </div>
+
+          <div className="text-center">
+            <Link to="/medical-domains" className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-violet-600 text-white font-bold text-sm hover:bg-violet-500 transition-all shadow-lg shadow-violet-900/50">
+              Explore Medical Domains Hub →
+            </Link>
+          </div>
+        </div>
+      </section>
+
       {/* ════ CTA ════ */}
       <section className="py-24 px-4">
         <div className="max-w-3xl mx-auto text-center bg-gradient-to-br from-emerald-500 to-teal-600 rounded-3xl p-12 relative overflow-hidden shadow-2xl shadow-emerald-200">

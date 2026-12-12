@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate, Link, useParams } from 'react-router-dom';
+import { useNavigate, Link, useParams, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { UserType } from '../types';
+import logo from '../assets/logo.png';
 import ThemePicker from '../components/ThemePicker';
 
 // ─── Icons ───────────────────────────────────────────────────────────────────
@@ -113,9 +114,16 @@ const LoginPage: React.FC = () => {
   const [showPwd, setShowPwd] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [mfaStep, setMfaStep] = useState(false);
+  const [mfaCode, setMfaCode] = useState('');
+  const [tempUserId, setTempUserId] = useState<string | null>(null);
 
   const navigate = useNavigate();
-  const { login, serverOnline } = useAuth();
+  const location = useLocation();
+  const { login, verifyMfa, serverOnline } = useAuth();
+
+  // Check if redirected here after verification rejection
+  const rejectedByVerification = (location.state as any)?.verificationRejected;
 
   useEffect(() => {
     if (!config) navigate('/');
@@ -127,10 +135,27 @@ const LoginPage: React.FC = () => {
     e.preventDefault();
     setError('');
     setLoading(true);
+    
+    if (mfaStep && tempUserId) {
+      const result = await verifyMfa(tempUserId, mfaCode, userType);
+      setLoading(false);
+      if (result.success) {
+        navigate(`/dashboard/${userType}`);
+      } else {
+        setError(result.error ?? 'MFA verification failed.');
+      }
+      return;
+    }
+
     const result = await login(email, password, userType);
     setLoading(false);
     if (result.success) {
-      navigate(`/dashboard/${userType}`);
+      if (result.mfaRequired) {
+        setMfaStep(true);
+        setTempUserId(result.userId ?? null);
+      } else {
+        navigate(`/dashboard/${userType}`);
+      }
     } else {
       setError(result.error ?? 'Login failed. Please try again.');
     }
@@ -153,13 +178,16 @@ const LoginPage: React.FC = () => {
   return (
     <div className="min-h-screen flex">
       {/* ─── Left visual panel ─── */}
-      <div className={`hidden lg:flex lg:w-5/12 flex-col justify-between p-12 bg-gradient-to-br ${config.gradient} text-white relative overflow-hidden`}>
+      <div className={`hidden lg:flex lg:w-5/12 flex-col justify-between p-12 bg-gradient-to-br ${config.gradient} text-white relative overflow-hidden sticky top-0 h-screen flex-shrink-0`}>
         {/* Decorative circles */}
         <div className="absolute top-0 right-0 w-72 h-72 bg-white/10 rounded-full -translate-y-1/3 translate-x-1/3" />
         <div className="absolute bottom-0 left-0 w-56 h-56 bg-white/10 rounded-full translate-y-1/3 -translate-x-1/3" />
 
         <div className="relative">
-          <Link to="/" className="text-2xl font-extrabold tracking-tight">UpCred-X</Link>
+          <Link to="/" className="text-2xl font-extrabold tracking-tight flex flex-col items-center gap-3">
+            <img src={logo} alt="UpCred-X" className="w-44 h-44 rounded-3xl object-contain bg-white p-2 shadow-lg" />
+            <span>UpCred-X</span>
+          </Link>
         </div>
 
         <div className="relative space-y-8">
@@ -193,14 +221,17 @@ const LoginPage: React.FC = () => {
       </div>
 
       {/* ─── Right form panel ─── */}
-      <div className="flex-1 flex flex-col justify-center items-center px-6 py-12" style={{ backgroundColor: 'var(--color-bg-main, #fff)' }}>
+      <div className="flex-1 flex flex-col items-center px-6 py-12 min-h-screen" style={{ backgroundColor: 'var(--color-bg-main, #fff)' }}>
         <div className="w-full max-w-md">
           {/* Theme Picker */}
           <div className="flex justify-end mb-4">
             <ThemePicker />
           </div>
           {/* Mobile logo */}
-          <Link to="/" className="lg:hidden block text-2xl font-extrabold text-primary mb-8 text-center">UpCred-X</Link>
+          <Link to="/" className="lg:hidden flex flex-col items-center justify-center gap-3 text-2xl font-extrabold text-primary mb-8 text-center">
+            <img src={logo} alt="UpCred-X" className="w-32 h-32 rounded-3xl object-contain bg-white p-1.5 shadow-md" />
+            <span>UpCred-X</span>
+          </Link>
 
           <div className="mb-8">
             <h1 className="text-3xl font-extrabold text-gray-900 mb-1">{config.label} Sign In</h1>
@@ -232,6 +263,20 @@ const LoginPage: React.FC = () => {
             <p className="text-xs text-gray-600"><span className="font-medium">Password:</span> {demoMap[userType].password}</p>
           </div>
 
+          {/* Verification Rejected Banner (for doctors blocked by AI scoring) */}
+          {rejectedByVerification && (
+            <div className="flex gap-3 p-4 bg-red-50 border-2 border-red-300 rounded-xl mb-5">
+              <span className="text-2xl flex-shrink-0">🔒</span>
+              <div>
+                <p className="text-sm font-bold text-red-800">Access Denied — Verification Failed</p>
+                <p className="text-xs text-red-700 mt-1 leading-relaxed">
+                  Please verify all your info are correct. Your verification score is too low to access the doctor dashboard.
+                  Contact support or re-register with valid credentials.
+                </p>
+              </div>
+            </div>
+          )}
+
           {/* Error */}
           {error && (
             <div className="flex gap-2 p-3 bg-red-50 border border-red-200 rounded-xl mb-5 text-sm text-red-700">
@@ -240,42 +285,60 @@ const LoginPage: React.FC = () => {
           )}
 
           <form id="login-form" onSubmit={handleSubmit} className="space-y-5">
-            {/* Email */}
-            <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-1.5">Email Address</label>
-              <input
-                id="login-email"
-                type="email"
-                value={email}
-                onChange={e => setEmail(e.target.value)}
-                placeholder="you@example.com"
-                required
-                className={`w-full px-4 py-3 border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-2 ${config.accentRing} focus:border-transparent transition-all bg-gray-50 hover:bg-white`}
-              />
-            </div>
+            {!mfaStep ? (
+              <>
+                {/* Email */}
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-1.5">Email Address</label>
+                  <input
+                    id="login-email"
+                    type="email"
+                    value={email}
+                    onChange={e => setEmail(e.target.value)}
+                    placeholder="you@example.com"
+                    required
+                    className={`w-full px-4 py-3 border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-2 ${config.accentRing} focus:border-transparent transition-all bg-gray-50 hover:bg-white`}
+                  />
+                </div>
 
-            {/* Password */}
-            <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-1.5">Password</label>
-              <div className="relative">
+                {/* Password */}
+                <div>
+                  <label className="block text-sm font-semibold text-gray-700 mb-1.5">Password</label>
+                  <div className="relative">
+                    <input
+                      id="login-password"
+                      type={showPwd ? 'text' : 'password'}
+                      value={password}
+                      onChange={e => setPassword(e.target.value)}
+                      placeholder="••••••••"
+                      required
+                      className={`w-full px-4 py-3 pr-12 border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-2 ${config.accentRing} focus:border-transparent transition-all bg-gray-50 hover:bg-white`}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPwd(!showPwd)}
+                      className="absolute inset-y-0 right-0 flex items-center pr-4 text-gray-400 hover:text-gray-600 transition-colors"
+                    >
+                      <EyeIcon open={showPwd} />
+                    </button>
+                  </div>
+                </div>
+              </>
+            ) : (
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-1.5">Authenticator Code (6 digits)</label>
                 <input
-                  id="login-password"
-                  type={showPwd ? 'text' : 'password'}
-                  value={password}
-                  onChange={e => setPassword(e.target.value)}
-                  placeholder="••••••••"
+                  id="login-mfa-code"
+                  type="text"
+                  value={mfaCode}
+                  onChange={e => setMfaCode(e.target.value)}
+                  placeholder="123456"
                   required
-                  className={`w-full px-4 py-3 pr-12 border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-2 ${config.accentRing} focus:border-transparent transition-all bg-gray-50 hover:bg-white`}
+                  maxLength={6}
+                  className={`w-full px-4 py-3 border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-2 ${config.accentRing} focus:border-transparent transition-all bg-gray-50 hover:bg-white tracking-widest text-center text-lg font-mono`}
                 />
-                <button
-                  type="button"
-                  onClick={() => setShowPwd(!showPwd)}
-                  className="absolute inset-y-0 right-0 flex items-center pr-4 text-gray-400 hover:text-gray-600 transition-colors"
-                >
-                  <EyeIcon open={showPwd} />
-                </button>
               </div>
-            </div>
+            )}
 
             <button
               id="login-submit-btn"
@@ -283,7 +346,7 @@ const LoginPage: React.FC = () => {
               disabled={loading}
               className={`w-full flex items-center justify-center gap-2 py-3.5 rounded-xl font-bold text-white bg-gradient-to-r ${config.gradient} hover:opacity-90 active:scale-[0.98] transition-all duration-200 shadow-lg disabled:opacity-60 disabled:cursor-not-allowed`}
             >
-              {loading ? <><SpinnerIcon /> Signing in…</> : `Sign In as ${config.label}`}
+              {loading ? <><SpinnerIcon /> {mfaStep ? 'Verifying…' : 'Signing in…'}</> : (mfaStep ? 'Verify Code' : `Sign In as ${config.label}`)}
             </button>
           </form>
 

@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Links & Images Demo</title>
+  <link rel="stylesheet" href="sample.css">
+</head>
+<body>
+
+  <header>
+    <h1>Links &amp; Images Demo</h1>
+    <p>A simple HTML page showing how to use links and images</p>
+  </header>
+
+  <main>
+
+    <!-- ============ LINKS SECTION ============ -->
+    <section>
+      <h2>1. Links (Anchor Tags)</h2>
+      <ul class="link-list">
+        <!-- Basic external link -->
+        <li>
+          <a href="https://www.google.com" target="_blank">
+            Google (opens in new tab)
+          </a>
+        </li>
+
+        <!-- Link to another website -->
+        <li>
+          <a href="https://www.wikipedia.org" target="_blank">
+            Wikipedia
+          </a>
+        </li>
+
+        <!-- Email link -->
+        <li>
+          <a href="mailto:example@email.com">
+            Send an Email (mailto link)
+          </a>
+        </li>
+
+        <!-- Phone link -->
+        <li>
+          <a href="tel:+911234567890">
+            Call Us (tel link)
+          </a>
+        </li>
+
+        <!-- Link to a section on the same page -->
+        <li>
+          <a href="#gallery">
+            Jump to Image Gallery ↓ (anchor link)
+          </a>
+        </li>
+      </ul>
+    </section>
+
+    <!-- ============ IMAGES SECTION ============ -->
+    <section id="gallery">
+      <h2>2. Images</h2>
+      <div class="image-gallery">
+
+        <!-- Image 1 — using a placeholder service -->
+        <div class="image-card">
+          <img
+            src="https://picsum.photos/seed/mountains/400/300"
+            alt="Random mountain landscape"
+          />
+          <div class="caption">Mountain Landscape</div>
+        </div>
+
+        <!-- Image 2 -->
+        <div class="image-card">
+          <img
+            src="https://picsum.photos/seed/ocean/400/300"
+            alt="Ocean waves"
+          />
+          <div class="caption">Ocean Waves</div>
+        </div>
+
+        <!-- Image 3 -->
+        <div class="image-card">
+          <img
+            src="https://picsum.photos/seed/forest/400/300"
+            alt="Green forest"
+          />
+          <div class="caption">Green Forest</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ IMAGE AS A LINK ============ -->
+    <section>
+      <h2>3. Image Wrapped Inside a Link</h2>
+      <p style="margin-bottom: 14px; color: #a0a0b8;">
+        Click the image below — it works as a link to Wikipedia.
+      </p>
+      <div class="clickable-image">
+        <a href="https://www.wikipedia.org" target="_blank">
+          <img
+            src="https://picsum.photos/seed/city/600/300"
+            alt="Clickable cityscape image linking to Wikipedia"
+          />
+        </a>
+      </div>
+    </section>
+
+  </main>
+
+  <footer>
+    &copy; 2026 Links &amp; Images Demo
+  </footer>
+
+</body>
+</html>

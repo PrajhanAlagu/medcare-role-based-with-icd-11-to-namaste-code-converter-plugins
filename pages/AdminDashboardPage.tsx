@@ -1,7 +1,9 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
+import RelatedDomainConceptsWidget from '../components/RelatedDomainConceptsWidget';
 
-const API = 'http://localhost:3001';
+import { API_BASE as _API_BASE } from '../utils/apiBase';
+const API = _API_BASE;
 
 // ─── Icons ────────────────────────────────────────────────────────────────────
 const UsersIcon = () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>;
@@ -43,6 +45,14 @@ interface ContactMsg {
     id: string; name: string; email: string;
     subject?: string; message: string; is_read: number; created_at: string;
 }
+interface DoctorVerification {
+    id: string; name: string; email: string;
+    specialization?: string; license_no?: string; hospital?: string;
+    gender?: string; age?: number;
+    verification_status: 'pending' | 'verified' | 'rejected';
+    verification_notes?: string; verified_at?: string; verified_by?: string;
+    created_at: string;
+}
 
 // ─── Status Badges ────────────────────────────────────────────────────────────
 const STATUS_STYLE: Record<string, string> = {
@@ -76,7 +86,7 @@ const StatCard: React.FC<{ title: string; value: number | string; icon: React.Re
     </div>
 );
 
-type Tab = 'users' | 'prescriptions' | 'contacts';
+type Tab = 'users' | 'prescriptions' | 'contacts' | 'verifications';
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 const AdminDashboardPage: React.FC = () => {
@@ -99,6 +109,12 @@ const AdminDashboardPage: React.FC = () => {
     const [expandedRx, setExpandedRx] = useState<string | null>(null);
     const [expandedMsg, setExpandedMsg] = useState<string | null>(null);
 
+    // Verification states
+    const [verifications, setVerifications] = useState<DoctorVerification[]>([]);
+    const [verifyActionLoading, setVerifyActionLoading] = useState('');
+    const [rejectingId, setRejectingId] = useState<string | null>(null);
+    const [rejectNotes, setRejectNotes] = useState('');
+
     // Action states
     const [cancellingId, setCancellingId] = useState<string | null>(null);
     const [cancelReason, setCancelReason] = useState('');
@@ -113,16 +129,18 @@ const AdminDashboardPage: React.FC = () => {
     const loadAll = useCallback(async () => {
         setLoading(true);
         try {
-            const [sRes, uRes, pRes, cRes] = await Promise.all([
+            const [sRes, uRes, pRes, cRes, vRes] = await Promise.all([
                 fetch(`${API}/api/admin/stats/full`, { headers: authH }),
                 fetch(`${API}/api/admin/users`, { headers: authH }),
                 fetch(`${API}/api/admin/prescriptions`, { headers: authH }),
                 fetch(`${API}/api/admin/contacts`, { headers: authH }),
+                fetch(`${API}/api/admin/doctor-verifications`, { headers: authH }),
             ]);
             if (sRes.ok) setStats(await sRes.json());
             if (uRes.ok) setUsers(await uRes.json());
             if (pRes.ok) setPrescriptions(await pRes.json());
             if (cRes.ok) setContacts(await cRes.json());
+            if (vRes.ok) setVerifications(await vRes.json());
         } catch (e) { console.error(e); }
         finally { setLoading(false); }
     }, [token]);
@@ -182,8 +200,44 @@ const AdminDashboardPage: React.FC = () => {
         setContacts(prev => prev.filter(m => m.id !== id));
     };
 
+    // ── Doctor Verification handlers ──────────────────────────────────────────
+    const handleVerify = async (id: string) => {
+        setVerifyActionLoading(id);
+        const res = await fetch(`${API}/api/admin/doctor-verifications/${id}`, {
+            method: 'PATCH', headers: authH,
+            body: JSON.stringify({ status: 'verified', notes: 'Credentials verified by admin.' }),
+        });
+        const data = await res.json();
+        if (res.ok) {
+            showToast('✅ Doctor verified successfully. Notification email sent.', 'success');
+            setVerifications(prev => prev.map(d => d.id === id ? { ...d, verification_status: 'verified' } : d));
+        } else {
+            showToast(data.error || 'Failed to verify', 'error');
+        }
+        setVerifyActionLoading('');
+    };
+
+    const handleReject = async (id: string) => {
+        setVerifyActionLoading(id);
+        const res = await fetch(`${API}/api/admin/doctor-verifications/${id}`, {
+            method: 'PATCH', headers: authH,
+            body: JSON.stringify({ status: 'rejected', notes: rejectNotes || 'Credentials could not be verified.' }),
+        });
+        const data = await res.json();
+        if (res.ok) {
+            showToast('Doctor verification rejected. Notification sent.', 'success');
+            setVerifications(prev => prev.map(d => d.id === id ? { ...d, verification_status: 'rejected' } : d));
+        } else {
+            showToast(data.error || 'Failed to reject', 'error');
+        }
+        setRejectingId(null);
+        setRejectNotes('');
+        setVerifyActionLoading('');
+    };
+
     const unreadMsgs = contacts.filter(m => !m.is_read);
     const readMsgs = contacts.filter(m => m.is_read);
+    const pendingVerifications = verifications.filter(d => d.verification_status === 'pending');
 
     if (loading) return (
         <div className="flex items-center justify-center h-64">
@@ -209,7 +263,7 @@ const AdminDashboardPage: React.FC = () => {
     );
 
     return (
-        <div className="space-y-6 pb-10">
+        <div className="max-w-6xl mx-auto px-3 sm:px-4 py-4 sm:py-6 space-y-4 sm:space-y-6 pb-10">
             {/* Toast */}
             {toast && (
                 <div className={`fixed top-5 right-5 z-50 px-5 py-3 rounded-xl shadow-lg text-sm font-semibold text-white transition-all ${toast.type === 'success' ? 'bg-green-600' : 'bg-red-600'}`}>
@@ -218,7 +272,7 @@ const AdminDashboardPage: React.FC = () => {
             )}
 
             {/* ── Header ────────────────────────────────────────────────────── */}
-            <div className="relative overflow-hidden bg-gradient-to-br from-indigo-700 via-purple-700 to-blue-800 rounded-2xl p-7 text-white shadow-lg">
+            <div className="relative overflow-hidden bg-gradient-to-br from-indigo-700 via-purple-700 to-blue-800 rounded-2xl p-5 sm:p-7 text-white shadow-lg">
                 <div className="absolute -top-8 -right-8 w-48 h-48 bg-white/10 rounded-full" />
                 <div className="absolute -bottom-10 -left-4 w-32 h-32 bg-white/5 rounded-full" />
                 <div className="relative flex items-start justify-between gap-4 flex-wrap">
@@ -226,24 +280,27 @@ const AdminDashboardPage: React.FC = () => {
                         <div className="flex items-center gap-3 mb-2">
                             <div className="bg-white/20 p-2.5 rounded-xl"><ShieldIcon /></div>
                             <div>
-                                <h1 className="text-2xl font-extrabold tracking-tight">Admin Control Panel</h1>
-                                <p className="text-indigo-200 text-sm">Welcome, {user?.name} · Full system access</p>
+                                <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight">Admin Control Panel</h1>
+                                <p className="text-indigo-200 text-xs sm:text-sm">Welcome, {user?.name} · Full system access</p>
                             </div>
                         </div>
                         {stats && (
-                            <div className="mt-4 flex flex-wrap gap-5">
-                                <div className="text-center"><p className="text-2xl font-bold">{stats.totalLearners + stats.totalPharmacists + stats.totalDoctors + stats.totalClients}</p><p className="text-xs text-indigo-200">Total Users</p></div>
-                                <div className="text-center border-x border-white/20 px-5"><p className="text-2xl font-bold">{stats.totalPrescriptions}</p><p className="text-xs text-indigo-200">Prescriptions</p></div>
-                                <div className="text-center border-r border-white/20 pr-5"><p className="text-2xl font-bold">₹{stats.totalRevenue.toFixed(0)}</p><p className="text-xs text-indigo-200">Revenue</p></div>
-                                <div className="text-center"><p className="text-2xl font-bold text-red-300">₹{stats.refundedAmount.toFixed(0)}</p><p className="text-xs text-indigo-200">Refunded</p></div>
+                            <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 max-w-md sm:max-w-lg">
+                                <div className="text-center"><p className="text-xl sm:text-2xl font-bold">{stats.totalLearners + stats.totalPharmacists + stats.totalDoctors + stats.totalClients}</p><p className="text-[10px] sm:text-xs text-indigo-200">Total Users</p></div>
+                                <div className="text-center border-l border-white/20"><p className="text-xl sm:text-2xl font-bold">{stats.totalPrescriptions}</p><p className="text-[10px] sm:text-xs text-indigo-200">Prescriptions</p></div>
+                                <div className="text-center sm:border-l border-white/20"><p className="text-xl sm:text-2xl font-bold">₹{stats.totalRevenue.toFixed(0)}</p><p className="text-[10px] sm:text-xs text-indigo-200">Revenue</p></div>
+                                <div className="text-center border-l border-white/20"><p className="text-xl sm:text-2xl font-bold text-red-300">₹{stats.refundedAmount.toFixed(0)}</p><p className="text-[10px] sm:text-xs text-indigo-200">Refunded</p></div>
                             </div>
                         )}
                     </div>
-                    <button onClick={loadAll} className="flex-shrink-0 px-4 py-2 bg-white/20 hover:bg-white/30 rounded-xl text-sm font-semibold transition-colors backdrop-blur-sm">
+                    <button onClick={loadAll} className="flex-shrink-0 px-4 py-2 bg-white/20 hover:bg-white/30 rounded-xl text-sm font-semibold transition-colors backdrop-blur-sm relative z-10 border border-white/10">
                         🔄 Refresh
                     </button>
                 </div>
             </div>
+
+            {/* Personalized Medical Domain Concepts Widget */}
+            <RelatedDomainConceptsWidget className="mb-6" />
 
             {/* ── Stat Cards ────────────────────────────────────────────────── */}
             {stats && (
@@ -260,9 +317,146 @@ const AdminDashboardPage: React.FC = () => {
             {/* ── Tabs ──────────────────────────────────────────────────────── */}
             <div className="flex border-b border-gray-200 gap-1 overflow-x-auto">
                 {tabBtn('users', '👥 All Users', filteredUsers.length)}
+                {tabBtn('verifications', '🛡️ Doctor Verifications', verifications.length, pendingVerifications.length)}
                 {tabBtn('prescriptions', '💊 Prescriptions & Refunds', filteredRx.length, stats?.cancelledPrescriptions)}
                 {tabBtn('contacts', '📬 Contact Requests', contacts.length, stats?.unreadContacts)}
             </div>
+
+            {/* ══════════════════════════════════════════════════════════════════
+                TAB: DOCTOR VERIFICATIONS
+            ══════════════════════════════════════════════════════════════════ */}
+            {activeTab === 'verifications' && (
+                <div className="space-y-4">
+                    {/* Summary */}
+                    <div className="grid grid-cols-3 gap-3">
+                        <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-4 text-center">
+                            <p className="text-2xl font-bold text-yellow-700">{pendingVerifications.length}</p>
+                            <p className="text-xs text-yellow-600 font-medium">Pending Review</p>
+                        </div>
+                        <div className="bg-green-50 border border-green-200 rounded-xl p-4 text-center">
+                            <p className="text-2xl font-bold text-green-700">{verifications.filter(d => d.verification_status === 'verified').length}</p>
+                            <p className="text-xs text-green-600 font-medium">Verified</p>
+                        </div>
+                        <div className="bg-red-50 border border-red-200 rounded-xl p-4 text-center">
+                            <p className="text-2xl font-bold text-red-700">{verifications.filter(d => d.verification_status === 'rejected').length}</p>
+                            <p className="text-xs text-red-600 font-medium">Rejected</p>
+                        </div>
+                    </div>
+
+                    {verifications.length === 0 ? (
+                        <div className="bg-white rounded-xl border border-gray-200 p-16 text-center text-gray-400">
+                            <div className="text-5xl mb-4">🛡️</div>
+                            <p className="font-semibold">No doctors registered yet.</p>
+                        </div>
+                    ) : (
+                        <div className="space-y-3">
+                            {verifications.map(doc => (
+                                <div key={doc.id} className={`bg-white rounded-xl border shadow-sm overflow-hidden ${
+                                    doc.verification_status === 'pending' ? 'border-yellow-300 ring-1 ring-yellow-200'
+                                    : doc.verification_status === 'verified' ? 'border-green-200'
+                                    : 'border-red-200'
+                                }`}>
+                                    <div className="p-4 flex flex-wrap items-start gap-4">
+                                        {/* Avatar + Status */}
+                                        <div className="flex-shrink-0">
+                                            <div className={`w-12 h-12 rounded-full flex items-center justify-center text-lg font-bold ${
+                                                doc.verification_status === 'pending' ? 'bg-yellow-100 text-yellow-700'
+                                                : doc.verification_status === 'verified' ? 'bg-green-100 text-green-700'
+                                                : 'bg-red-100 text-red-700'
+                                            }`}>
+                                                {doc.name.charAt(0).toUpperCase()}
+                                            </div>
+                                        </div>
+
+                                        {/* Info */}
+                                        <div className="flex-1 min-w-0">
+                                            <div className="flex items-center gap-2 flex-wrap mb-1">
+                                                <p className="font-bold text-gray-900">{doc.name.toLowerCase().startsWith('dr.') ? doc.name : `Dr. ${doc.name}`}</p>
+                                                <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold border ${
+                                                    doc.verification_status === 'pending' ? 'bg-yellow-100 text-yellow-800 border-yellow-300'
+                                                    : doc.verification_status === 'verified' ? 'bg-green-100 text-green-800 border-green-200'
+                                                    : 'bg-red-100 text-red-800 border-red-200'
+                                                }`}>
+                                                    {doc.verification_status === 'pending' ? '⏳ Pending' : doc.verification_status === 'verified' ? '✅ Verified' : '❌ Rejected'}
+                                                </span>
+                                            </div>
+                                            <p className="text-gray-500 text-sm">{doc.email}</p>
+                                            <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-500">
+                                                {doc.specialization && <span>🩺 {doc.specialization}</span>}
+                                                {doc.hospital && <span>🏥 {doc.hospital}</span>}
+                                                {doc.license_no && <span className="font-mono text-indigo-600">📋 #{doc.license_no}</span>}
+                                                {doc.age && <span>👤 {doc.age}y{doc.gender ? `, ${doc.gender}` : ''}</span>}
+                                                <span className="text-gray-400">Joined: {fmt(doc.created_at)}</span>
+                                            </div>
+                                            {(doc.verification_status === 'verified' || doc.verification_status === 'rejected') && (
+                                                <div className="mt-2 text-xs text-gray-400">
+                                                    {doc.verified_at && <span>{doc.verification_status === 'verified' ? '✅ Verified' : '❌ Rejected'} {fmt(doc.verified_at)} by {doc.verified_by}</span>}
+                                                    {doc.verification_notes && <span className="ml-2 italic">— {doc.verification_notes}</span>}
+                                                </div>
+                                            )}
+                                        </div>
+
+                                        {/* Actions */}
+                                        <div className="flex-shrink-0 flex items-center gap-2">
+                                            {doc.verification_status !== 'verified' && (
+                                                <button
+                                                    id={`verify-btn-${doc.id}`}
+                                                    onClick={() => handleVerify(doc.id)}
+                                                    disabled={verifyActionLoading === doc.id}
+                                                    className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-green-600 hover:bg-green-700 text-white text-xs font-semibold rounded-lg transition-colors disabled:opacity-60"
+                                                >
+                                                    {verifyActionLoading === doc.id ? <span className="animate-spin w-3 h-3 border-2 border-white border-t-transparent rounded-full inline-block"/> : '✅'}
+                                                    Verify
+                                                </button>
+                                            )}
+                                            {doc.verification_status !== 'rejected' && (
+                                                <button
+                                                    id={`reject-btn-${doc.id}`}
+                                                    onClick={() => { setRejectingId(doc.id); setRejectNotes(''); }}
+                                                    disabled={verifyActionLoading === doc.id}
+                                                    className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white border border-red-300 hover:bg-red-50 text-red-600 text-xs font-semibold rounded-lg transition-colors disabled:opacity-60"
+                                                >
+                                                    ❌ {doc.verification_status === 'verified' ? 'Revoke' : 'Reject'}
+                                                </button>
+                                            )}
+                                        </div>
+                                    </div>
+
+                                    {/* Reject reason form */}
+                                    {rejectingId === doc.id && (
+                                        <div className="mx-4 mb-4 p-4 bg-red-50 border border-red-200 rounded-xl">
+                                            <p className="text-sm font-semibold text-red-800 mb-2">
+                                                ⚠️ {doc.verification_status === 'verified' ? 'Revoke verification for' : 'Reject application from'} {doc.name.toLowerCase().startsWith('dr.') ? doc.name : `Dr. ${doc.name}`}?
+                                            </p>
+                                            <input
+                                                type="text" value={rejectNotes}
+                                                onChange={e => setRejectNotes(e.target.value)}
+                                                placeholder="Reason (optional, will be sent via email)"
+                                                className="w-full px-3 py-2 border border-red-200 rounded-lg text-sm mb-3 focus:outline-none focus:ring-2 focus:ring-red-400"
+                                            />
+                                            <div className="flex gap-2">
+                                                <button
+                                                    onClick={() => handleReject(doc.id)}
+                                                    disabled={verifyActionLoading === doc.id}
+                                                    className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white text-xs font-bold rounded-lg transition-colors disabled:opacity-60"
+                                                >
+                                                    {verifyActionLoading === doc.id ? 'Processing…' : '✅ Confirm Reject'}
+                                                </button>
+                                                <button
+                                                    onClick={() => setRejectingId(null)}
+                                                    className="px-4 py-2 bg-white border border-gray-200 text-gray-600 text-xs font-semibold rounded-lg hover:bg-gray-50 transition-colors"
+                                                >
+                                                    Cancel
+                                                </button>
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                </div>
+            )}
 
             {/* ══════════════════════════════════════════════════════════════════
                 TAB 1 — ALL USERS

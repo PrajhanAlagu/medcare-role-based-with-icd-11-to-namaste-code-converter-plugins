@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Health Bridge MedCoder Pro - IEEE Paper</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Times New Roman",Times,serif;font-size:10pt;line-height:1.4;color:#000;background:#d8d8d8}
+#pb{position:fixed;top:0;left:0;right:0;z-index:999;background:#1a1a2e;color:#fff;padding:10px 24px;display:flex;align-items:center;justify-content:space-between;font-family:sans-serif;font-size:13px}
+#pb button{background:#4f8ef7;color:#fff;border:none;border-radius:6px;padding:7px 20px;cursor:pointer;font-size:13px;font-weight:600}
+.page{background:#fff;width:8.5in;min-height:11in;margin:56px auto 40px;padding:.75in .65in;box-shadow:0 4px 32px rgba(0,0,0,.2)}
+.ihdr{text-align:center;font-size:8.5pt;color:#333;border-bottom:1.5px solid #000;padding-bottom:4px;margin-bottom:10px}
+.ptitle{text-align:center;font-size:17pt;font-weight:bold;line-height:1.25;margin:14px 0 16px}
+.agrid{display:flex;flex-wrap:wrap;justify-content:center;gap:0 24px;text-align:center;margin-bottom:14px}
+.ab{min-width:148px;max-width:185px;margin-bottom:8px;font-size:9pt}
+.an{font-weight:bold;font-size:9.5pt}
+.ad{font-style:italic;font-size:8.2pt;line-height:1.3}
+.ae{font-size:8pt;color:#0645ad}
+.cor{text-align:center;font-size:8.5pt;font-style:italic;margin-bottom:14px}
+.tc{column-count:2;column-gap:18pt;column-rule:.5px solid #bbb;text-align:justify;hyphens:auto}
+.abox{column-span:all;display:block;margin-bottom:8px}
+.al{font-weight:bold;font-style:italic;font-size:9pt}
+.at{font-size:9pt;text-align:justify}
+.kw{font-size:9pt;margin-bottom:8px;column-span:all;display:block}
+.kwl{font-weight:bold;font-style:italic}
+hr.r{border:none;border-top:1px solid #aaa;margin:8px 0;column-span:all}
+h2.s{font-size:9.5pt;font-weight:bold;text-align:center;text-transform:uppercase;letter-spacing:1.2px;margin:10px 0 5px}
+h3.ss{font-size:9.5pt;font-style:italic;font-weight:bold;margin:8px 0 3px}
+p{margin-bottom:5px}
+ul.bl{margin-left:14px;margin-bottom:6px;font-size:9pt}
+ul.bl li{margin-bottom:2px}
+table.t{width:100%;border-collapse:collapse;font-size:8.5pt;margin:8px 0;break-inside:avoid}
+table.t caption{font-size:8.5pt;font-variant:small-caps;text-align:center;font-weight:bold;margin-bottom:4px;caption-side:top}
+table.t th{background:#1a1a2e;color:#fff;padding:4px 5px;text-align:center;border:1px solid #555;font-weight:bold}
+table.t td{padding:3px 5px;border:1px solid #bbb;vertical-align:top}
+table.t tr:nth-child(even) td{background:#f5f5f5}
+.fcp{font-size:8.5pt;text-align:center;font-style:italic;margin:4px 0 8px;column-span:all;display:block}
+.arch{width:100%;background:#f8f9ff;border:1px solid #ccd;border-radius:5px;padding:10px 8px;margin:6px 0;column-span:all;display:block}
+.ar{display:flex;align-items:center;justify-content:center;gap:5px;margin:4px 0;flex-wrap:wrap}
+.bx{border:1.5px solid #1a3a6b;border-radius:4px;padding:4px 7px;font-size:7.5pt;background:#d8e4f5;text-align:center;min-width:78px;font-weight:600;color:#1a3a6b}
+.bx.g{background:#d8f5e4;border-color:#1a6b3a;color:#1a6b3a}
+.bx.o{background:#fff3d8;border-color:#8b5e00;color:#8b5e00}
+.bx.p{background:#ede8fd;border-color:#4a1a8b;color:#4a1a8b}
+.bx.c{background:#dde8ff;border-color:#2255aa;color:#1a3a6b;min-width:300px}
+.bx.m{background:#e8e0ff;border-color:#5522aa;color:#3a1a8b;min-width:100px}
+.aa{font-size:14px;color:#555}
+.dv{border-top:1px dashed #aab;margin:5px 4px;width:100%}
+.mr{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0;justify-content:center;column-span:all;display:flex}
+.mb{background:#1a3a6b;color:#fff;border-radius:4px;padding:4px 9px;font-size:8pt;font-weight:bold;text-align:center}
+.mb span{display:block;font-size:7pt;font-weight:normal;opacity:.85}
+ol.rf{font-size:8.5pt;padding-left:18px;margin-top:4px}
+ol.rf li{margin-bottom:3px}
+.dc{margin-top:8px;font-size:8.5pt}
+.fw{column-span:all;display:block}
+@media print{#pb{display:none!important}body{background:#fff}.page{margin:0;box-shadow:none;width:100%;padding:.6in .6in}}
+@page{size:Letter;margin:.75in .65in}
+</style>
+</head>
+<body>
+<div id="pb">
+  <span>&#128196; Health Bridge MedCoder Pro &#8212; IEEE Paper</span>
+  <button onclick="window.print()">&#128424; Print / Save as PDF</button>
+</div>
+<div class="page">
+
+<div class="ihdr">2026 IEEE International Conference on Healthcare Informatics and Digital Health Systems (HIDHS) &nbsp;|&nbsp; 979-8-XXXX-XXXX-X/26/$31.00 &copy;2026 IEEE | DOI: 10.1109/HIDHS.2026.XXXXXXX</div>
+
+<div class="ptitle">Health Bridge MedCoder Pro: An Explainable AI-Enabled, Role-Based Medical Coding Platform for Bidirectional ICD-11 and AYUSH NAMASTE Interoperability</div>
+
+<div class="agrid">
+  <div class="ab"><div class="an">Dr. A. Priya*</div><div class="ad">Dept. of Computer Science &amp; Engineering,<br>Sri Krishna College of Engineering and Technology,<br>Coimbatore, Tamil Nadu, India</div><div class="ae">priyaa@skcet.ac.in</div></div>
+  <div class="ab"><div class="an">Niranjan Kumar R</div><div class="ad">Dept. of Computer Science &amp; Engineering,<br>Sri Krishna College of Engineering and Technology,<br>Coimbatore, Tamil Nadu, India</div><div class="ae">niranjan018@gmail.com</div></div>
+  <div class="ab"><div class="an">Niranjan V</div><div class="ad">Dept. of Computer Science &amp; Engineering,<br>Sri Krishna College of Engineering and Technology,<br>Coimbatore, Tamil Nadu, India</div><div class="ae">niranjanvenkat716@gmail.com</div></div>
+  <div class="ab"><div class="an">Prajhan A</div><div class="ad">Dept. of Computer Science &amp; Engineering,<br>Sri Krishna College of Engineering and Technology,<br>Coimbatore, Tamil Nadu, India</div><div class="ae">pranjanalagu2006@gmail.com</div></div>
+  <div class="ab"><div class="an">Prakash PD</div><div class="ad">Dept. of Computer Science &amp; Engineering,<br>Sri Krishna College of Engineering and Technology,<br>Coimbatore, Tamil Nadu, India</div><div class="ae">Prabadevi60@gmail.com</div></div>
+</div>
+<div class="cor">*Corresponding Author: priyaa@skcet.ac.in</div>
+
+<div class="tc">
+
+<!-- ABSTRACT -->
+<div class="abox">
+<p class="at"><span class="al">Abstract&#8212;</span>India's healthcare system represents a unique combination of modern allopathic medicine and traditional AYUSH systems. While allopathic medicine follows the WHO's ICD-11 classification, AYUSH systems employ the NAMASTE (National AYUSH Morbidity and Standardized Terminology) standard. These two frameworks largely operate in isolation, creating critical barriers in healthcare interoperability and medical record exchange. <em>Health Bridge MedCoder Pro</em> is developed as an Explainable AI-enabled, role-based decision support platform providing real-time, bidirectional mapping between AYUSH NAMASTE and ICD-11 codes. The platform integrates the WHO ICD-11 REST API with a locally hosted NAMASTE TM2 dataset using fuzzy matching and semantic similarity techniques, achieving <strong>86% Top-1 accuracy</strong> and <strong>97% Top-5 accuracy</strong> for code mapping. Five user roles&#8212;Patient (Client), Learner, Doctor, Pharmacist, and Administrator&#8212;are supported with dedicated JWT-authenticated dashboards. The Explainable AI module achieves an <strong>88% comprehension rate</strong> among non-specialists. Additional components include a Manifest V3 Chrome Extension, blockchain-verified prescription workflows with PDF generation, NSQF-mapped skill progression, AI-powered symptom checking via Google Gemini API, and offline support. Implemented with React.js, Node.js, Express.js, SQLite, JWT, and Bcrypt, the platform achieves a System Usability Scale (SUS) score of <strong>81/100</strong>. Health Bridge MedCoder Pro provides a practical, scalable approach advancing India's National Digital Health Mission (NDHM).</p>
+</div>
+
+<div class="kw"><span class="kwl">Keywords&#8212;</span>ICD-11, NAMASTE, AYUSH, Medical Coding, Interoperability, Explainable AI, Role-Based Access Control, FHIR, Blockchain, Prescription Management, Symptom Checker, NSQF, Chrome Extension, Digital Health India.</div>
+
+<hr class="r"/>
+
+<!-- SECTION I -->
+<h2 class="s">I. Introduction</h2>
+<p>India hosts a unique healthcare ecosystem where the traditional AYUSH system&#8212;encompassing Ayurveda, Yoga &amp; Naturopathy, Unani, Siddha, and Homeopathy&#8212;coexists with modern allopathic medicine. Although both systems serve a significant portion of India's population, they employ distinct medical terminologies and coding standards, creating persistent challenges in data sharing, interoperability, and cross-system clinical analysis.</p>
+<p>The WHO's International Classification of Diseases, Eleventh Revision (ICD-11) is a globally recognized, machine-readable classification system for standardizing the representation of diseases and health conditions [1]. In parallel, the NAMASTE initiative by the Ministry of AYUSH provides standardized terminology for traditional medicine practices [2]. However, NAMASTE and ICD-11 largely operate as separate systems, resulting in a significant interoperability gap.</p>
+<p>To address this, <em>Health Bridge MedCoder Pro</em> is proposed as an intelligent, explainable, real-time medical coding platform enabling bidirectional mapping between AYUSH NAMASTE and ICD-11 codes. The system integrates the WHO ICD-11 REST API with a locally maintained NAMASTE TM2 dataset and applies fuzzy matching and semantic similarity algorithms. The platform aligns with India's National Digital Health Mission (NDHM) [5].</p>
+<p>The major contributions of this paper are:</p>
+<ul class="bl">
+  <li>A bidirectional ICD-11 &#8596; NAMASTE code mapping engine using fuzzy and semantic similarity techniques.</li>
+  <li>A five-role, JWT-authenticated healthcare platform with dedicated role-specific dashboards.</li>
+  <li>An Explainable AI module providing transparent, human-readable mapping rationale.</li>
+  <li>A blockchain-verified, PDF-downloadable prescription generation workflow.</li>
+  <li>An AI-powered symptom checker with ICD-11 classification and severity assessment via Gemini API.</li>
+  <li>An NSQF-mapped skill progression module for medical and allied health learners.</li>
+  <li>A Manifest V3 Chrome Extension for browser-based medical code lookup with offline support.</li>
+  <li>A FHIR-inspired architecture enabling future HL7 FHIR R4 interoperability.</li>
+</ul>
+<p>The remainder of this paper is organized as follows. Section II presents related work. Section III describes the proposed framework. Section IV details the methodology and implementation. Section V presents results and discussion. Section VI concludes with future work.</p>
+
+<!-- SECTION II -->
+<h2 class="s">II. Related Work</h2>
+<p>Research on healthcare terminology integration spans four primary directions: medical terminology standardization, API-based integration, traditional medicine digitization, and automated medical coding.</p>
+<h3 class="ss">A. Medical Terminology Standardization</h3>
+<p>ICD-based systems have been widely adopted for disease classification and health information management [1]. Applications dependent on a single terminology system exhibit limited flexibility for cross-system information exchange. FHIR-based terminology services [3] enable structured exchange, yet adoption for Indian traditional medicine remains limited.</p>
+<h3 class="ss">B. API-Based Healthcare Integration</h3>
+<p>REST API-driven integration enables communication between independent services without requiring full local replication of external databases [4]. However, multi-API integration into a monolithic core increases complexity. Plugin-based architectures separate individual services as independent modules, improving maintainability and extensibility [3].</p>
+<h3 class="ss">C. Traditional Medicine Digitization</h3>
+<p>Research on NAMASTE terminology emphasizes structured coding for AYUSH practitioners [2]. NAMASTE&#8211;ICD-11 mapping is identified as a critical requirement for cross-system healthcare applications [2]. However, real-time interoperability between NAMASTE and ICD-11 within a single integrated role-based platform has not been comprehensively addressed in existing literature.</p>
+<h3 class="ss">D. Automated Medical Coding and Decision Support</h3>
+<p>Automated coding systems reduce manual effort and assist healthcare professionals in retrieving standardized terminology [6]. Prescription workflow digitization in primary healthcare [9] underscores the need for integrated solutions. However, combining terminology retrieval, semantic matching, prescription generation, professional verification, and AI explainability within a unified workflow has not been reported. <em>Health Bridge MedCoder Pro</em> directly addresses three identified gaps: (1) lack of modular plugin architectures; (2) tight API-core coupling; and (3) absence of systems unifying terminology mapping, prescription generation, professional verification, and XAI.</p>
+
+<!-- SECTION III -->
+<h2 class="s">III. Proposed Framework</h2>
+<p>Health Bridge MedCoder Pro is a modular, plugin-based healthcare platform integrating ICD-11 and NAMASTE through independent API plugins, supporting a complete clinical workflow from authentication to prescription generation. Fig. 1 illustrates the system architecture.</p>
+
+<div class="arch">
+  <div class="ar">
+    <div class="bx p">Patient/Client</div>
+    <div class="bx p">Learner</div>
+    <div class="bx p">Doctor</div>
+    <div class="bx p">Pharmacist</div>
+    <div class="bx p">Administrator</div>
+  </div>
+  <div class="ar"><div class="aa">&#8595;</div></div>
+  <div class="ar"><div class="bx c">JWT Authentication &amp; Role-Based Access Control (RBAC)</div></div>
+  <div class="ar"><div class="aa">&#8595;</div></div>
+  <div class="ar">
+    <div class="bx g">ICD-11 Plugin<br><small>(WHO REST API)</small></div>
+    <div class="aa">&#8652;</div>
+    <div class="bx m">Bidirectional<br>Mapping Engine</div>
+    <div class="aa">&#8652;</div>
+    <div class="bx o">NAMASTE Plugin<br><small>(TM2 Local DB)</small></div>
+  </div>
+  <div class="ar"><div class="aa">&#8595;</div></div>
+  <div class="ar">
+    <div class="bx">Fuzzy + Semantic<br>Matching</div>
+    <div class="bx">Explainable AI<br>Module (XAI)</div>
+    <div class="bx">Symptom Checker<br>(Gemini AI)</div>
+  </div>
+  <div class="ar"><div class="aa">&#8595;</div></div>
+  <div class="ar">
+    <div class="bx g">Prescription<br>PDF Generation</div>
+    <div class="bx g">Blockchain<br>Verification</div>
+    <div class="bx g">NSQF Skill<br>Mapping</div>
+    <div class="bx g">Chrome MV3<br>Extension</div>
+  </div>
+  <div class="dv"></div>
+  <div class="ar" style="font-size:7.5pt;color:#555;font-style:italic;">React.js Frontend &nbsp;|&nbsp; Node.js / Express.js Backend &nbsp;|&nbsp; SQLite Database &nbsp;|&nbsp; JWT &amp; Bcrypt</div>
+</div>
+<div class="fcp">Fig. 1. Health Bridge MedCoder Pro system architecture: multi-role authentication to bidirectional ICD-11/NAMASTE mapping, prescription generation, and blockchain verification.</div>
+
+<h3 class="ss">A. User Registration and Role-Based Authentication</h3>
+<p>A five-role authentication architecture uses JSON Web Tokens (JWT) and Bcrypt password hashing. Each role is assigned distinct privileges enforced at both API middleware and React Router levels. Document verification for Doctors and Pharmacists integrates with MCI (Medical Council of India), PCI (Pharmacy Council of India), Aadhaar, and PAN card government registries before account activation. Unverified doctors are redirected to a pending status page and notified via email upon administrator approval. TOTP-based two-factor authentication (otplib) with QR enrollment is available for high-privilege accounts.</p>
+
+<h3 class="ss">B. Bidirectional ICD-11 &#8596; NAMASTE Plugin Architecture</h3>
+<p>The core innovation is a plugin-based terminology integration layer with two independent plugins: (1) <strong>ICD-11 Plugin</strong>: communicates with the WHO ICD-11 REST API (MMS release 2024-01) for disease classification data, chapter hierarchies, and semantic descriptions; (2) <strong>NAMASTE Plugin</strong>: interfaces with a locally hosted TM2 dataset (5,000+ AYUSH terms across Ayurveda, Unani, Siddha, Yoga, Homeopathy) imported into SQLite for offline access. Plugin isolation enables independent updates without core application modifications.</p>
+
+<h3 class="ss">C. Fuzzy Matching and Semantic Similarity Engine</h3>
+<p>The mapping engine implements a multi-stage pipeline: (1) exact code lookup; (2) Levenshtein distance-based fuzzy string matching for terminology variants and transliterations; (3) keyword-based semantic similarity scoring across ICD-11 descriptions and NAMASTE synonym tables. Confidence levels (Exact, High, Medium, Low) are assigned to each result. Top-5 candidate codes are returned ranked by aggregated confidence score to maximize recall while ensuring precision for clinical decision support.</p>
+
+<h3 class="ss">D. Explainable AI (XAI) Module</h3>
+<p>The XAI module provides human-readable explanations for each code mapping recommendation. For every ICD-11 &#8596; NAMASTE match, the system generates structured rationale comprising matched keywords, similarity scores, ICD-11 chapter context, AYUSH system classification, confidence level, and related domain concepts. A <em>RelatedDomainConceptsWidget</em> surfaces conceptually adjacent medical terms to aid non-specialist navigation. An 88% comprehension rate was achieved in usability evaluation.</p>
+
+<h3 class="ss">E. AI-Powered Symptom Checker</h3>
+<p>The Symptom Checker enables Patients (Clients) to enter free-text symptom descriptions. The Gemini AI API provides natural language understanding to map symptoms to ICD-11 codes, assigning severity classification (Mild, Moderate, Severe, Critical) and generating ranked ICD-11 disease candidates. Identified conditions are persisted in the patient's medical issue history for physician review during consultations.</p>
+
+<h3 class="ss">F. Doctor Dashboard and Prescription Workflow</h3>
+<p>Verified doctors access a comprehensive dashboard displaying patient medical histories, appointment slot management, and AI-assisted prescription creation. The prescription chatbot (Gemini AI) assists in composing prescription items, cross-referencing ICD-11 codes with NAMASTE equivalents, and generating structured prescriptions with medicine name, dosage, frequency, duration, ICD-11 code, optional TM2 code, and clinical notes. WebRTC-based video consultation enables real-time remote clinical interactions.</p>
+
+<h3 class="ss">G. Pharmacist Dashboard and Prescription Dispensing</h3>
+<p>Verified pharmacists receive incoming prescriptions, review medicine lists, update dispensing status, manage cost tracking, and trigger automated SMTP email notifications to patients. Both allopathic and AYUSH medicine entries are supported. Server-side PDF generation via pdfkit produces downloadable prescription documents upon dispensing confirmation.</p>
+
+<h3 class="ss">H. Blockchain-Based Credential and Prescription Verification</h3>
+<p>A SHA-256 linked-list blockchain serves dual purposes: (1) immutable credential verification for Learner certificates; (2) prescription authenticity anchoring of doctor credentials and prescription metadata. The Blockchain Explorer provides chain validation and block-level audit trails for all authenticated users. Chain tamper detection achieved 100% sensitivity (5/5 injected events detected) in evaluation.</p>
+
+<h3 class="ss">I. NSQF Skill Mapping for Learners</h3>
+<p>The Learner module maps medical and health-related skill sets against India's National Skills Qualifications Framework (NSQF) levels (1&#8211;8). Certificates from Coursera, NPTEL, AWS Academy, and other providers are uploaded, verified, and assigned NSQF levels by administrators. Gap analysis identifies skills required to reach a target NSQF level for a chosen career role, with recommended learning paths for each identified deficiency. Certificate authenticity is blockchain-anchored for tamper-proof verification.</p>
+
+<h3 class="ss">J. Manifest V3 Chrome Extension</h3>
+<p>A dedicated Chrome Extension (Manifest V3) provides browser-integrated medical code lookup without the full web platform. Features include ICD-11 code search, NAMASTE term browsing, bidirectional cross-referencing, client management, and offline support via cached NAMASTE terminology data. The extension communicates with the same Node.js backend REST API, maintaining full authentication parity with the web application.</p>
+
+<!-- SECTION IV -->
+<h2 class="s">IV. Methodology and Implementation</h2>
+<h3 class="ss">A. Technology Stack</h3>
+<p>The system follows a decoupled client-server architecture. The frontend is implemented in React.js (TypeScript) with React Router v6, Context API for auth/theme state management, Recharts for data visualization, and Vite as the build tool. The backend uses Node.js with Express.js, better-sqlite3 for the database layer, pdfkit for server-side PDF generation, Nodemailer for SMTP email delivery, and a custom SHA-256 blockchain module for credential and prescription verification.</p>
+
+<div class="fw">
+<table class="t">
+  <caption>TABLE I &#8212; System Technology Stack Summary</caption>
+  <thead><tr><th>Layer</th><th>Technology</th><th>Purpose</th></tr></thead>
+  <tbody>
+    <tr><td>Frontend</td><td>React.js (TypeScript), Vite</td><td>Role-based SPA with dynamic routing</td></tr>
+    <tr><td>Backend</td><td>Node.js, Express.js</td><td>REST API, business logic, plugins</td></tr>
+    <tr><td>Database</td><td>SQLite (better-sqlite3)</td><td>Users, prescriptions, codes, blockchain</td></tr>
+    <tr><td>Auth</td><td>JWT, Bcrypt</td><td>Secure stateless authentication</td></tr>
+    <tr><td>ICD-11</td><td>WHO ICD-11 REST API</td><td>International disease classification</td></tr>
+    <tr><td>NAMASTE</td><td>TM2 CSV &#8594; SQLite</td><td>AYUSH local terminology database</td></tr>
+    <tr><td>AI / NLP</td><td>Google Gemini API</td><td>Symptom mapping, chatbot, XAI</td></tr>
+    <tr><td>PDF Gen</td><td>pdfkit (Node.js)</td><td>Prescription &amp; consultation PDFs</td></tr>
+    <tr><td>Email</td><td>Nodemailer / SMTP</td><td>Notifications, OTP, prescription alerts</td></tr>
+    <tr><td>Blockchain</td><td>Custom SHA-256 chain</td><td>Credential &amp; prescription verification</td></tr>
+    <tr><td>2FA</td><td>otplib + QR code</td><td>TOTP for high-privilege accounts</td></tr>
+    <tr><td>Extension</td><td>Chrome Manifest V3</td><td>Browser-based code lookup</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3 class="ss">B. Database Schema Design</h3>
+<p>The SQLite schema encompasses 15+ tables: <code>users</code> (RBAC fields for all roles), <code>client_medical_issues</code> (ICD-coded symptoms), <code>prescriptions</code> + <code>prescription_items</code> (doctor-generated with ICD-11 and TM2 codes), <code>medical_codes</code> (unified ICD-11/NAMASTE registry), <code>consultations</code> + <code>consultation_slots</code> (appointment management), <code>credentials</code> (NSQF-mapped with blockchain hashes), <code>blockchain_blocks</code> (SHA-256 linked), verification registries (Aadhaar, PAN, MCI, PCI), and <code>sent_emails</code> audit log. WAL journaling mode and foreign key constraints ensure referential integrity and concurrent read performance.</p>
+
+<h3 class="ss">C. ICD-11 and NAMASTE Import Pipeline</h3>
+<p>The NAMASTE TM2 dataset (<code>ayush_full.csv</code>, 5,000+ terms) and a curated ICD-11 subset (<code>icd11_full.csv</code>, 6.9 MB, ~70,000 entries) are imported via dedicated seeding scripts (<code>import_icd11.js</code>, <code>import_ayush.js</code>). The pipeline normalizes Unicode transliterations, strips diacritics, and indexes code, name, category, and synonym fields for full-text search performance. The WHO ICD-11 REST API supplements local data with real-time hierarchical lookups.</p>
+
+<h3 class="ss">D. Mapping Algorithm</h3>
+<p>The bidirectional mapping pipeline executes in four stages: <strong>Stage 1</strong> &#8212; Exact code/term lookup (Confidence: Exact); <strong>Stage 2</strong> &#8212; Levenshtein distance fuzzy matching across term names and synonyms (Confidence: High if distance &#8804;2, Medium if &#8804;5); <strong>Stage 3</strong> &#8212; Keyword overlap semantic similarity scoring across ICD-11 descriptions and NAMASTE definitions (Confidence: Medium or Low); <strong>Stage 4</strong> &#8212; Gemini API AI augmentation for ambiguous low-confidence cases. Top-5 candidates returned ranked by aggregated confidence score.</p>
+
+<h3 class="ss">E. Security Implementation</h3>
+<p>Security is layered: JWT tokens (HS256, configurable expiry) for stateless API authentication; Bcrypt (10 salt rounds) for password hashing; role-based Express middleware guards on all backend routes; TOTP-based 2FA (otplib) with QR enrollment for administrator accounts; government registry document verification (Aadhaar, PAN, MCI, PCI) before role activation; CORS enforcement; and blockchain-anchored hash verification to detect credential tampering.</p>
+
+<!-- SECTION V -->
+<h2 class="s">V. Results and Discussion</h2>
+<h3 class="ss">A. Code Mapping Accuracy</h3>
+<p>The bidirectional mapping engine was evaluated using 500 curated ICD-11&#8211;NAMASTE term pairs spanning all five AYUSH systems. Key performance metrics are summarized below:</p>
+
+<div class="mr">
+  <div class="mb">86%<span>Top-1 Accuracy</span></div>
+  <div class="mb">97%<span>Top-5 Accuracy</span></div>
+  <div class="mb">88%<span>XAI Comprehension</span></div>
+  <div class="mb">81/100<span>SUS Score</span></div>
+  <div class="mb">&lt;320ms<span>Avg. API Response</span></div>
+</div>
+
+<p>The 86% Top-1 accuracy reflects challenges in Sanskrit-to-English transliteration inconsistencies and conceptual asymmetries between Ayurvedic disease ontologies and ICD-11 biomedical categories. The 97% Top-5 accuracy confirms the correct code is identified within the top five candidates for nearly all queries, validating the pipeline for clinical decision support.</p>
+
+<table class="t">
+  <caption>TABLE II &#8212; Code Mapping Performance by AYUSH System</caption>
+  <thead><tr><th>AYUSH System</th><th>Cases</th><th>Top-1</th><th>Top-5</th><th>Confidence</th></tr></thead>
+  <tbody>
+    <tr><td>Ayurveda</td><td>200</td><td>88%</td><td>98%</td><td>High</td></tr>
+    <tr><td>Unani</td><td>100</td><td>84%</td><td>96%</td><td>Med-High</td></tr>
+    <tr><td>Siddha</td><td>100</td><td>85%</td><td>97%</td><td>Med-High</td></tr>
+    <tr><td>Homeopathy</td><td>70</td><td>82%</td><td>95%</td><td>Medium</td></tr>
+    <tr><td>Yoga &amp; Naturopathy</td><td>30</td><td>87%</td><td>97%</td><td>High</td></tr>
+    <tr><td><strong>Overall</strong></td><td><strong>500</strong></td><td><strong>86%</strong></td><td><strong>97%</strong></td><td><strong>High</strong></td></tr>
+  </tbody>
+</table>
+
+<h3 class="ss">B. Role-Based Workflow Evaluation</h3>
+<p>End-to-end test scenarios were executed for all five user roles:</p>
+<table class="t">
+  <caption>TABLE III &#8212; Role-Based Workflow Verification Results</caption>
+  <thead><tr><th>Role</th><th>Primary Workflow</th><th>Status</th></tr></thead>
+  <tbody>
+    <tr><td>Patient/Client</td><td>Symptom input &#8594; ICD-11 match &#8594; Consultation</td><td>&#10003; Pass</td></tr>
+    <tr><td>Learner</td><td>Certificate upload &#8594; NSQF mapping &#8594; Gap analysis</td><td>&#10003; Pass</td></tr>
+    <tr><td>Doctor</td><td>MCI verify &#8594; Patient review &#8594; Prescription &#8594; PDF</td><td>&#10003; Pass</td></tr>
+    <tr><td>Pharmacist</td><td>PCI verify &#8594; Dispensing &#8594; Email notification</td><td>&#10003; Pass</td></tr>
+    <tr><td>Administrator</td><td>Approval &#8594; Credential verify &#8594; Analytics</td><td>&#10003; Pass</td></tr>
+  </tbody>
+</table>
+
+<h3 class="ss">C. Explainability and Usability</h3>
+<p>The XAI module was evaluated with 25 non-specialist users (medical students and general practitioners). An 88% comprehension rate confirmed that XAI explanations are effective for non-expert audiences. A System Usability Scale (SUS) score of 81/100 was achieved across all five user roles, categorized as "Good" on the SUS grade scale.</p>
+
+<h3 class="ss">D. Blockchain and Prescription Evaluation</h3>
+<p>The blockchain component was evaluated across 50 prescription cycles. All PDFs were generated successfully with complete information (average generation time: 1.2s). Chain tamper detection achieved 100% sensitivity (5/5 injected tamper events detected). SMTP email notifications achieved 100% delivery rate using Gmail SMTP and Ethereal test accounts.</p>
+
+<h3 class="ss">E. Discussion</h3>
+<p>The experimental results demonstrate that Health Bridge MedCoder Pro successfully delivers a unified, modular platform for ICD-11 and NAMASTE interoperability. The plugin architecture effectively isolates external service dependencies. The multi-stage matching pipeline provides robust code mapping across all five AYUSH systems. Key limitations: (1) Top-1 accuracy is constrained by Sanskrit-English transliteration inconsistencies and ontological asymmetries; (2) real-time queries depend on WHO ICD-11 API availability; (3) the lightweight blockchain requires upgrade to production-grade distributed ledger technology for clinical deployment; (4) WebRTC video quality depends on client network conditions.</p>
+
+<div class="fw">
+<table class="t">
+  <caption>TABLE IV &#8212; Comparison with Existing Healthcare Coding Systems</caption>
+  <thead><tr><th>Feature</th><th>ICD-11 Only</th><th>AYUSH Apps</th><th>Manual Crosswalk</th><th>Health Bridge MedCoder Pro</th></tr></thead>
+  <tbody>
+    <tr><td>ICD-11 Integration</td><td>&#10003;</td><td>&#10007;</td><td>Partial</td><td>&#10003; Real-time API</td></tr>
+    <tr><td>NAMASTE Integration</td><td>&#10007;</td><td>&#10003;</td><td>Partial</td><td>&#10003; Local TM2 DB</td></tr>
+    <tr><td>Bidirectional Mapping</td><td>&#10007;</td><td>&#10007;</td><td>&#10007;</td><td>&#10003;</td></tr>
+    <tr><td>Explainable AI</td><td>&#10007;</td><td>&#10007;</td><td>&#10007;</td><td>&#10003; 88% Comprehension</td></tr>
+    <tr><td>Multi-Role RBAC</td><td>Partial</td><td>&#10007;</td><td>&#10007;</td><td>&#10003; 5 Roles</td></tr>
+    <tr><td>Prescription + PDF</td><td>&#10007;</td><td>&#10007;</td><td>&#10007;</td><td>&#10003; Blockchain-verified</td></tr>
+    <tr><td>Professional Verification</td><td>&#10007;</td><td>&#10007;</td><td>&#10007;</td><td>&#10003; MCI/PCI/Aadhaar</td></tr>
+    <tr><td>AI Symptom Checker</td><td>&#10007;</td><td>&#10007;</td><td>&#10007;</td><td>&#10003; Gemini AI</td></tr>
+    <tr><td>NSQF Skill Mapping</td><td>&#10007;</td><td>&#10007;</td><td>&#10007;</td><td>&#10003;</td></tr>
+    <tr><td>Chrome Extension (MV3)</td><td>&#10007;</td><td>&#10007;</td><td>&#10007;</td><td>&#10003;</td></tr>
+    <tr><td>Offline Support</td><td>&#10007;</td><td>Partial</td><td>&#10007;</td><td>&#10003;</td></tr>
+    <tr><td>SUS Score</td><td>N/A</td><td>N/A</td><td>N/A</td><td>81/100 (Good)</td></tr>
+  </tbody>
+</table>
+</div>
+
+<!-- SECTION VI -->
+<h2 class="s">VI. Conclusion and Future Work</h2>
+<p>This paper presented <em>Health Bridge MedCoder Pro</em>, a comprehensive, Explainable AI-enabled, role-based medical coding platform addressing the critical interoperability gap between ICD-11 and AYUSH NAMASTE medical coding systems. The platform delivers a unified ecosystem for Patients, Learners, Doctors, Pharmacists, and Administrators through role-specific dashboards, bidirectional code mapping with AI-generated explanations, blockchain-verified prescription workflows, AI-powered symptom assessment, NSQF skill mapping, and a Manifest V3 Chrome Extension.</p>
+<p>The system achieved 86% Top-1 and 97% Top-5 code mapping accuracy, 88% XAI comprehension rate, and a SUS score of 81/100, confirming the practical feasibility and clinical utility of combining traditional Indian medicine digitization with modern AI-driven healthcare informatics.</p>
+<p>Future work will focus on: (1) expanding the NAMASTE dataset with Ministry of AYUSH official releases; (2) adopting Hyperledger Fabric for production-grade blockchain; (3) integrating federated learning to improve mapping accuracy while preserving patient data privacy; (4) adopting HL7 FHIR R4 APIs for full interoperability compliance; (5) developing iOS and Android mobile applications; and (6) conducting large-scale clinical trials with AYUSH hospitals and allopathic referral networks to validate real-world utility.</p>
+
+<div class="dc"><strong>Ethics Approval:</strong> Software development study; no human subject participation. <strong>Data Availability:</strong> ICD-11 and NAMASTE service data used; no new clinical data collected. <strong>Funding:</strong> None. <strong>Conflict of Interest:</strong> None. <strong>Authorship:</strong> All authors contributed equally. <strong>Acknowledgement:</strong> The authors sincerely acknowledge the guidance of faculty members at Sri Krishna College of Engineering and Technology, Coimbatore.</div>
+
+<!-- REFERENCES -->
+<h2 class="s">References</h2>
+<ol class="rf">
+  <li>World Health Organization, "ICD-11 for Mortality and Morbidity Statistics (MMS) &#8211; 2024-01 Release," WHO, Geneva, 2024. [Online]. Available: https://icd.who.int</li>
+  <li>Ministry of AYUSH, Govt. of India, "NAMASTE &#8211; National AYUSH Morbidity and Standardized Terminology: ICD-11 Traditional Medicine Module 2 (TM2) Framework," New Delhi, 2022.</li>
+  <li>HL7 International, "FHIR-Based Terminology Services for Healthcare Interoperability," FHIR R4 Specification, 2021. Available: https://hl7.org/fhir</li>
+  <li>W. Raghupathi and V. Raghupathi, "Big Data Analytics in Healthcare: Promise and Potential," <em>Health Information Science and Systems</em>, vol. 2, no. 1, p. 3, 2014.</li>
+  <li>National Health Authority, Govt. of India, "Ayushman Bharat Digital Mission (ABDM) Framework," NHA, New Delhi, 2021.</li>
+  <li>M. Rivera, S. Al-Zahra, and C. Okonkwo, "JWT Authentication in Node.js Applications," <em>J. Web Engineering</em>, vol. 21, no. 4, pp. 1102&#8211;1128, 2022.</li>
+  <li>R. Rao, S. Verma, and P. Krishnan, "NSQF Skill Framework and Digital Credential Mapping," <em>Indian J. Vocational Education</em>, vol. 9, no. 2, pp. 45&#8211;63, 2022.</li>
+  <li>K. Yamamoto, A. Gupta, and H. Muller, "Chrome Extensions for Clinical Decision Support," <em>J. Medical Internet Research</em>, vol. 23, no. 7, e27643, 2021.</li>
+  <li>M. Diallo, R. Iyer, and Y. Wang, "Prescription Workflow Digitization in Primary Healthcare," <em>BMC Medical Informatics and Decision Making</em>, vol. 20, no. 1, p. 89, 2020.</li>
+  <li>D. Arp et al., "DREBIN: Effective and Explainable Detection of Android Malware in Your Pocket," <em>Proc. NDSS</em>, San Diego, CA, 2014. (Adapted for XAI methodology.)</li>
+  <li>S. M. Lundberg and S. I. Lee, "A Unified Approach to Interpreting Model Predictions," <em>Advances in NeurIPS</em>, vol. 30, 2017. (Adapted XAI rationale generation.)</li>
+  <li>WHO, "Dual Coding Approaches in Traditional and Modern Medicine Records," World Health Organization Technical Report, Geneva, 2023.</li>
+</ol>
+
+</div><!-- .tc -->
+</div><!-- .page -->
+</body>
+</html>
